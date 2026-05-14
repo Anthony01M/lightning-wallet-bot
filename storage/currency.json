@@ -2,19 +2,22 @@
 	"satoshi": {
 		"name": "Satoshi",
 		"symbol": "sats",
-		"decimals": 0,
-		"isStablecoin": false
+		"decimals": 2,
+		"isStablecoin": false,
+		"enabled": true
 	},
 	"usdt": {
 		"name": "Tether USD",
 		"symbol": "USDT",
 		"decimals": 8,
-		"isStablecoin": true
+		"isStablecoin": true,
+		"enabled": true
 	},
 	"usdc": {
 		"name": "USD Coin",
 		"symbol": "USDC",
 		"decimals": 8,
-		"isStablecoin": true
+		"isStablecoin": true,
+		"enabled": true
 	}
 }
