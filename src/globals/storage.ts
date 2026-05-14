@@ -7,7 +7,7 @@ export abstract class Storage<T = any> {
 	private readonly filePath: string
 	private cache: T | null = null
 	constructor(filename: string) {
-		this.filePath = path.join(process.cwd(), 'storage', filename)
+		this.filePath = path.join(process.cwd(), '..', 'storage', filename)
 	}
 
 	async load(): Promise<T> {

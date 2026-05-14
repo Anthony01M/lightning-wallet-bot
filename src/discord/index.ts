@@ -17,6 +17,8 @@ import RoleMenu from "@/discord/globals/classes/menu/role"
 import MentionableMenu from "@/discord/globals/classes/menu/mentionable"
 import StringMenu from "@/discord/globals/classes/menu/string"
 
+import { Setting } from "@/globals/classes/setting"
+
 const startTime = performance.now()
 export const client = new Client({
 	intents: [
@@ -397,8 +399,20 @@ client.on('interactionCreate', async (interaction) => {
 })
 
 async function main() {
+	const settings = new Setting(),
+		[warnEnabled, errorEnabled, debugEnabled] = await Promise.all([
+			settings.getSetting('discord.events.warn.enabled'),
+			settings.getSetting('discord.events.error.enabled'),
+			settings.getSetting('discord.events.debug.enabled')
+		])
+
 	await Promise.all([
-		Promise.all([...filesystem.getFiles(`${__dirname}/event`, { recursive: true }).filter((file) => file.endsWith('js')).map(async (file) => events.push((await import('file:///' + file)).default.default))]),
+		Promise.all([...filesystem.getFiles(`${__dirname}/event`, { recursive: true }).filter((file) => file.endsWith('js')).filter((file) => {
+			if (file.includes('warn') && !warnEnabled) return false
+			if (file.includes('error') && !errorEnabled) return false
+			if (file.includes('debug') && !debugEnabled) return false
+			return true
+		}).map(async (file) => events.push((await import('file:///' + file)).default.default))]),
 		Promise.all([...filesystem.getFiles(`${__dirname}/command/global`, { recursive: true }).filter((file) => file.endsWith('js')).map(async (file) => commands.push((await import('file:///' + file)).default.default))]),
 		Promise.all([...filesystem.getFiles(`${__dirname}/command/guild/global`, { recursive: true }).filter((file) => file.endsWith('js')).map(async (file) => commands.push((await import('file:///' + file)).default.default))]),
 		//Promise.all([...filesystem.getFiles(`${__dirname}/command/user`, { recursive: true }).filter((file) => file.endsWith('js')).map(async (file) => commands.push((await import('file:///' + file)).default.default))]),

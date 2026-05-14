@@ -1,0 +1,35 @@
+{
+	"discord": {
+		"enabled": true,
+		"developer": {
+			"guild": {
+				"id": "1221946865566613564"
+			}
+		},
+		"events": {
+			"warn": {
+				"enabled": true
+			},
+			"error": {
+				"enabled": true
+			},
+			"debug": {
+				"enabled": false
+			}
+		},
+		"voting": {
+			"enabled": false,
+			"case": {
+				"enabled": true,
+				"rewards": {
+					"satoshi": false,
+					"usdt": false,
+					"usdc": false
+				}
+			}
+		}
+	},
+	"api": {
+		"enabled": false
+	}
+}

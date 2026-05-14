@@ -5,6 +5,7 @@ import * as fs from "fs"
 
 import Crontab, { runContext } from "@/crontab"
 
+import { Setting } from "@/globals/classes/setting"
 import logger from "@/globals/logger"
 import env from "@/globals/env"
 
@@ -35,6 +36,32 @@ Promise.all([...filesystem.getFiles(`${__dirname}/crontabs`, { recursive: true }
 		})
 	}
 })]).then(() => {
-	//if (env.PORT) require('@/api')
-	require('@/discord')
+	void main()
 })
+
+async function main() {
+	const settings = new Setting(),
+		[discordEnabled, apiEnabled] = await Promise.all([
+			settings.getSetting('discord.enabled'),
+			settings.getSetting('api.enabled')
+		])
+
+	if (apiEnabled) {
+		const apiFiles = [...filesystem.getFiles(`${__dirname}/api`, { recursive: true }).filter((file) => file.endsWith('js'))]
+		if (apiFiles.length > 0) {
+			require('@/api')
+		} else {
+			logger()
+				.text('API enabled in setting.json, but no compiled API entrypoint was found.')
+				.info()
+		}
+	}
+
+	if (discordEnabled) {
+		require('@/discord')
+	} else {
+		logger()
+			.text('Discord disabled in setting.json, skipping Discord bootstrap.')
+			.info()
+	}
+}

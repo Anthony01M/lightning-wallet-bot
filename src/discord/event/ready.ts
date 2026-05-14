@@ -3,9 +3,8 @@ import Event from "@/discord/globals/classes/event"
 import { ActivityType, RESTPostAPIChatInputApplicationCommandsJSONBody, Client } from "discord.js"
 import { filesystem, time } from "@rjweb/utils"
 
-import env from "@/globals/env"
-
 import BaseBuilder from "@/discord/globals/classes/command/base"
+import { Setting } from "@/globals/classes/setting"
 
 const commands: BaseBuilder[] = []
 
@@ -27,13 +26,24 @@ async function syncGuildCommands(
 export default new Event()
 	.listenTo((events) => events.ClientReady)
 	.listen(async (ctx) => {
+		const settings = new Setting(),
+			developerGuildId = await settings.getSetting('discord.developer.guild.id')
+
+		if (typeof developerGuildId !== 'string' || developerGuildId.length === 0) {
+			throw new Error('Missing discord.developer.guild.id in setting.json')
+		}
+
 		await Promise.all([
 			Promise.all([...filesystem.getFiles(`${__dirname}/../command/guild/developer`, { recursive: true }).filter((file) => file.endsWith('js')).map(async (file) => commands.push((await import('file:///' + file)).default.default))]),
 		])
 		const desiredCommands = commands.map(cmd => cmd['builder'].toJSON())
-		await syncGuildCommands(ctx.client, env.DEVELOPER_GUILD_ID, desiredCommands)
+		await syncGuildCommands(ctx.client, developerGuildId, desiredCommands)
 		while (true) {
 			ctx.client.user.setActivity(`${formatLatency(ctx.client.ws.ping)} Bot Ping`, { type: ActivityType.Watching })
+			await time.wait(time(10).s())
+			ctx.client.user.setActivity(`over ${ctx.client.users.cache.size} users`, { type: ActivityType.Watching })
+			await time.wait(time(10).s())
+			ctx.client.user.setActivity(`over ${ctx.client.guilds.cache.size} servers`, { type: ActivityType.Watching })
 			await time.wait(time(10).s())
 		}
 	})
