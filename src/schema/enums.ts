@@ -41,6 +41,7 @@ export const statusEnum = pgEnum('status', [
 ])
 
 export const billingCycleEnum = pgEnum('billing_cycle', [
+	'one-time',
 	'permanent',
 	'monthly',
 	'quaterly',
@@ -50,6 +51,7 @@ export const billingCycleEnum = pgEnum('billing_cycle', [
 
 export const actionTypeEnum = pgEnum('action_type', [
 	'warn',
+	'restrict',
 	'suspend',
 	'terminate'
 ])
