@@ -259,7 +259,7 @@
 		"name": "Decrease Withdrawal Cooldown",
 		"description": "Decrease the time you need to wait between withdrawals",
 		"category": "cooldown",
-		"maxTier": 7,
+		"maxTier": 10,
 		"tiers": [
 			{
 				"tier": 1,
@@ -302,6 +302,24 @@
 				"time": 30,
 				"priceSatoshi": 210,
 				"priceUsd": 0.21
+			},
+			{
+				"tier": 8,
+				"time": 25,
+				"priceSatoshi": 245,
+				"priceUsd": 0.245
+			},
+			{
+				"tier": 9,
+				"time": 20,
+				"priceSatoshi": 280,
+				"priceUsd": 0.28
+			},
+			{
+				"tier": 10,
+				"time": 15,
+				"priceSatoshi": 315,
+				"priceUsd": 0.315
 			}
 		]
 	},
@@ -371,6 +389,227 @@
 				"cap": 250,
 				"priceSatoshi": 135,
 				"priceUsd": 0.135
+			}
+		]
+	},
+	{
+		"id": "friends_cooldown",
+		"name": "Decrease Friend Request Cooldown",
+		"description": "Decrease the time you need to wait between sending friend requests",
+		"category": "friends",
+		"maxTier": 10,
+		"tiers": [
+			{
+				"tier": 1,
+				"time": 60,
+				"priceSatoshi": 0,
+				"priceUsd": 0
+			},
+			{
+				"tier": 2,
+				"time": 55,
+				"priceSatoshi": 15,
+				"priceUsd": 0.015
+			},
+			{
+				"tier": 3,
+				"time": 50,
+				"priceSatoshi": 30,
+				"priceUsd": 0.03
+			},
+			{
+				"tier": 4,
+				"time": 45,
+				"priceSatoshi": 45,
+				"priceUsd": 0.045
+			},
+			{
+				"tier": 5,
+				"time": 40,
+				"priceSatoshi": 60,
+				"priceUsd": 0.06
+			},
+			{
+				"tier": 6,
+				"time": 35,
+				"priceSatoshi": 75,
+				"priceUsd": 0.075
+			},
+			{
+				"tier": 7,
+				"time": 30,
+				"priceSatoshi": 90,
+				"priceUsd": 0.09
+			},
+			{
+				"tier": 8,
+				"time": 25,
+				"priceSatoshi": 105,
+				"priceUsd": 0.105
+			},
+			{
+				"tier": 9,
+				"time": 20,
+				"priceSatoshi": 120,
+				"priceUsd": 0.12
+			},
+			{
+				"tier": 10,
+				"time": 15,
+				"priceSatoshi": 135,
+				"priceUsd": 0.135
+			}
+		]
+	},
+	{
+		"id": "code_redemption_cooldown",
+		"name": "Decrease Code Redemption Cooldown",
+		"description": "Decrease the time you need to wait between redeeming codes",
+		"category": "code_redemption",
+		"maxTier": 10,
+		"tiers": [
+			{
+				"tier": 1,
+				"time": 15,
+				"priceSatoshi": 0,
+				"priceUsd": 0
+			},
+			{
+				"tier": 2,
+				"time": 12,
+				"priceSatoshi": 15,
+				"priceUsd": 0.015
+			},
+			{
+				"tier": 3,
+				"time": 9,
+				"priceSatoshi": 30,
+				"priceUsd": 0.03
+			},
+			{
+				"tier": 4,
+				"time": 6,
+				"priceSatoshi": 45,
+				"priceUsd": 0.045
+			},
+			{
+				"tier": 5,
+				"time": 3,
+				"priceSatoshi": 60,
+				"priceUsd": 0.06
+			},
+			{
+				"tier": 6,
+				"time": 2,
+				"priceSatoshi": 75,
+				"priceUsd": 0.075
+			},
+			{
+				"tier": 7,
+				"time": 1,
+				"priceSatoshi": 90,
+				"priceUsd": 0.09
+			},
+			{
+				"tier": 8,
+				"time": 0.5,
+				"priceSatoshi": 105,
+				"priceUsd": 0.105
+		   },
+		   {
+			   "tier": 9,
+			   "time": 0.25,
+			   "priceSatoshi": 120,
+			   "priceUsd": 0.12
+		   },
+		   {
+			   "tier": 10,
+			   "time": 0.1,
+			   "priceSatoshi": 135,
+			   "priceUsd": 0.135
+		   }
+		]
+	},
+	{
+		"id": "tip_cooldown",
+		"name": "Decrease Tip Cooldown",
+		"description": "Decrease the time you need to wait between sending tips",
+		"category": "tip",
+		"maxTier": 10,
+		"tiers": [
+			{
+				"tier": 1,
+				"time": 10,
+				"priceSatoshi": 0,
+				"priceUsd": 0
+			},
+			{
+				"tier": 2,
+				"time": 8,
+				"priceSatoshi": 15,
+				"priceUsd": 0.015
+			},
+			{
+				"tier": 3,
+				"time": 6,
+				"priceSatoshi": 30,
+				"priceUsd": 0.03
+			},
+			{
+				"tier": 4,
+				"time": 4,
+				"priceSatoshi": 45,
+				"priceUsd": 0.045
+			},
+			{
+				"tier": 5,
+				"time": 2,
+				"priceSatoshi": 60,
+				"priceUsd": 0.06
+			},
+			{
+				"tier": 6,
+				"time": 1,
+				"priceSatoshi": 75,
+				"priceUsd": 0.075
+			},
+			{
+				"tier": 7,
+				"time": 0.5,
+				"priceSatoshi": 90,
+				"priceUsd": 0.09
+			},
+			{
+				"tier": 8,
+				"time": 0.25,
+				"priceSatoshi": 105,
+				"priceUsd": 0.105
+		   },
+		   {
+			   "tier": 9,
+			   "time": 0.1,
+			   "priceSatoshi": 120,
+			   "priceUsd": 0.12
+		   },
+		   {
+			   "tier": 10,
+			   "time": 0.05,
+			   "priceSatoshi": 135,
+			   "priceUsd": 0.135
+		   }
+		]
+	},
+	{
+		"id": "custom_block_message",
+		"name": "Custom Block Message",
+		"description": "Set a custom message that will be shown to users you have blocked when they try to view your profile, send you a tip/friend request or attempt to join a drop, claim a mine-drop, claim a red-packet and much more for you.",
+		"category": "block",
+		"maxTier": 1,
+		"tiers": [
+			{
+				"tier": 1,
+				"priceSatoshi": 250,
+				"priceUsd": 0.25
 			}
 		]
 	}

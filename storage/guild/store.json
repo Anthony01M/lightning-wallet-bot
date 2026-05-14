@@ -43,8 +43,13 @@
 		"name": "Thank You Message",
 		"description": "Set a thank you message when buyers purchase server products",
 		"category": "message",
-		"priceSatoshi": 250,
-		"priceUsd": 0.25,
-		"isPermanent": true
+		"maxTier": 1,
+		"tiers": [
+			{
+				"tier": 1,
+				"priceSatoshi": 250,
+				"priceUsd": 0.25
+			}
+		]
 	}
 ]
