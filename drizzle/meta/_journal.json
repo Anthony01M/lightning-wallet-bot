@@ -29,6 +29,13 @@
       "when": 1798019805403,
       "tag": "0003_huge_amount_threshold",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798021280204,
+      "tag": "0004_code_per_person_amount",
+      "breakpoints": true
     }
   ]
 }

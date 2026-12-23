@@ -161,7 +161,7 @@ export default new Builder()
 					return await ctx.interaction.editReply({ components: [container], flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral })
 				}
 				case "code_generate": {
-					const { durationStr, maxRedemptions } = pending.params
+					const { durationStr, maxRedemptions, codeAmount, isPerPersonAmount } = pending.params
 					const user = ctx.classManager.getUser(pending.userId)
 					await user.createIfNotExists()
 					const dbUserId = (await user.getId())!
@@ -177,14 +177,14 @@ export default new Builder()
 					const minMs = 10 * 60 * 1000, maxMs = 30 * 24 * 60 * 60 * 1000
 					if (expiresAt.getTime() - Date.now() < minMs || expiresAt.getTime() - Date.now() > maxMs) expiresAt = new Date(Date.now() + 10 * 60 * 1000)
 
-					await user.codeDatabase.createGeneration({ creatorId: dbUserId, code, currency: pending.currency as any, amount: pending.amount.toString(), maxRedemptions: maxRedemptions || 1, expiresAt })
+					await user.codeDatabase.createGeneration({ creatorId: dbUserId, code, currency: pending.currency as any, amount: codeAmount.toString(), maxRedemptions, isPerPersonAmount, expiresAt })
 
 					const container = new ContainerBuilder()
 						.setAccentColor(0x00b300)
 						.addTextDisplayComponents((td) => td.setContent("## 🎟️ Code Generated"))
 						.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
 						.addTextDisplayComponents((td) => td.setContent(
-							`**Code:** \`${code}\`\n**Amount:** ${pending.amount} ${pending.currency.toUpperCase()}\n**Max Uses:** ${maxRedemptions || 1}\n**Expires:** <t:${Math.floor(expiresAt.getTime() / 1000)}:f>`
+							`**Code:** \`${code}\`\n**Amount:** ${codeAmount} ${pending.currency.toUpperCase()}${isPerPersonAmount ? " each" : maxRedemptions > 1 ? " shared" : ""}\n**Max Uses:** ${maxRedemptions}\n**You Paid:** ${pending.amount} ${pending.currency.toUpperCase()}\n**Expires:** <t:${Math.floor(expiresAt.getTime() / 1000)}:f>`
 						))
 
 					return await ctx.interaction.editReply({ components: [container], flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral })

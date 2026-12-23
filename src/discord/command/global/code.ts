@@ -56,12 +56,17 @@ export default new Builder()
 					.setDescription("The duration for which the code will be valid (minimum: 10 minutes, maximum: 30 days).")
 					.setRequired(false)
 				)
-				.addNumberOption((option) => option
+				.addIntegerOption((option) => option
 					.setName("uses")
 					.setDescription("The number of times the code can be used (minimum: 1, maximum: 100).")
 					.setRequired(false)
 					.setMinValue(1)
 					.setMaxValue(100)
+				)
+				.addBooleanOption((option) => option
+					.setName("each")
+					.setDescription("Every user gets the full amount and you pay for every use, otherwise the amount is shared.")
+					.setRequired(false)
 				)
 			)
 			.addSubcommand((subcommand) => subcommand
@@ -79,12 +84,17 @@ export default new Builder()
 					.setDescription("The duration for which the code will be valid (minimum: 10 minutes, maximum: 30 days).")
 					.setRequired(false)
 				)
-				.addNumberOption((option) => option
+				.addIntegerOption((option) => option
 					.setName("uses")
 					.setDescription("The number of times the code can be used (minimum: 1, maximum: 100).")
 					.setRequired(false)
 					.setMinValue(1)
 					.setMaxValue(100)
+				)
+				.addBooleanOption((option) => option
+					.setName("each")
+					.setDescription("Every user gets the full amount and you pay for every use, otherwise the amount is shared.")
+					.setRequired(false)
 				)
 			)
 		)
@@ -120,7 +130,9 @@ export default new Builder()
 				const currency = ctx.interaction.options.getSubcommand(true)
 				const amount = ctx.interaction.options.getNumber("amount", true)
 				const durationStr = ctx.interaction.options.getString("duration", false)
-				const maxRedemptions = ctx.interaction.options.getNumber("uses", false) || 1
+				const maxRedemptions = ctx.interaction.options.getInteger("uses", false) || 1
+				const isPerPersonAmount = ctx.interaction.options.getBoolean("each", false) ?? false
+				const price = isPerPersonAmount ? Number((amount * maxRedemptions).toFixed(8)) : amount
 
 				const _u = ctx.classManager.getUser(userId)
 				await _u.createIfNotExists()
@@ -136,19 +148,19 @@ export default new Builder()
 					})
 				}
 
-				if (!await _u.hasBalance(currency, amount)) {
+				if (!await _u.hasBalance(currency, price)) {
 					return await ctx.interaction.editReply({
 						components: [ctx.Text("Insufficient balance to generate this code.")],
 						flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
 					})
 				}
 
-				if (await _u.isHugeAmount(amount, currency)) {
-					const actionId = createPendingAction(userId, null, "code_generate", currency, amount, { durationStr, maxRedemptions })
+				if (await _u.isHugeAmount(price, currency)) {
+					const actionId = createPendingAction(userId, null, "code_generate", currency, price, { durationStr, maxRedemptions, codeAmount: amount, isPerPersonAmount })
 					const container = new ContainerBuilder()
 						.setAccentColor(0xffcc00)
 						.addTextDisplayComponents(
-							(td) => td.setContent(`⚠️ You are about to generate a code for **${amount} ${currency.toUpperCase()}**. This is a large amount. Are you sure?`)
+							(td) => td.setContent(`⚠️ You are about to generate a code that costs **${price} ${currency.toUpperCase()}**. This is a large amount. Are you sure?`)
 						)
 						.addActionRowComponents(
 							(row) => row.addComponents(
@@ -161,7 +173,7 @@ export default new Builder()
 					})
 				}
 
-				if (!await _u.balanceDatabase.deduct(dbUserId, currency, amount)) {
+				if (!await _u.balanceDatabase.deduct(dbUserId, currency, price)) {
 					return await ctx.interaction.editReply({
 						components: [ctx.Text("Insufficient balance to generate this code.")],
 						flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
@@ -185,6 +197,7 @@ export default new Builder()
 					currency: currency as any,
 					amount: amount.toString(),
 					maxRedemptions,
+					isPerPersonAmount,
 					expiresAt
 				})
 
@@ -195,7 +208,7 @@ export default new Builder()
 					)
 					.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
 					.addTextDisplayComponents(
-						(td) => td.setContent(`**Code:** \`${code}\`\n**Amount:** ${amount} ${currency.toUpperCase()}\n**Max Uses:** ${maxRedemptions}\n**Expires:** <t:${Math.floor(expiresAt.getTime() / 1000)}:f>`)
+						(td) => td.setContent(`**Code:** \`${code}\`\n**Amount:** ${amount} ${currency.toUpperCase()}${isPerPersonAmount ? " each" : maxRedemptions > 1 ? " shared" : ""}\n**Max Uses:** ${maxRedemptions}\n**You Paid:** ${price} ${currency.toUpperCase()}\n**Expires:** <t:${Math.floor(expiresAt.getTime() / 1000)}:f>`)
 					)
 
 				return await ctx.interaction.editReply({
@@ -257,11 +270,14 @@ export default new Builder()
 							})
 						}
 
-						// Record redemption
-						await _u2.codeDatabase.createRedemption({
-							codeId: codeData.id,
-							redeemerId: dbUserId
-						})
+						// Record redemption and pay it out
+						const received = await _u2.codeDatabase.redeem(codeData.id, dbUserId)
+						if (received === null) {
+							return await ctx.interaction.editReply({
+								components: [ctx.Text("This code can no longer be redeemed.")],
+								flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+							})
+						}
 
 						// Set cooldown (15 seconds from docs)
 						await new Cooldown(userId, 'code_redeem').set(15000)
@@ -273,7 +289,7 @@ export default new Builder()
 							)
 							.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
 							.addTextDisplayComponents(
-								(td) => td.setContent(`**Code:** \`${code}\`\n**Amount:** ${codeData.amount} ${codeData.currency.toUpperCase()}`)
+								(td) => td.setContent(`**Code:** \`${code}\`\n**You Received:** ${received} ${codeData.currency.toUpperCase()}`)
 							)
 
 						return await ctx.interaction.editReply({
@@ -317,7 +333,7 @@ export default new Builder()
 								(td) => td.setContent(
 									paginatedCodes.map((code) =>
 										`**${code.code} (${code.currency.toUpperCase()})**\n${ctx.join(
-											`Amount: ${code.amount}`,
+											`Amount: ${Number(code.amount)}${code.isPerPersonAmount ? " each" : code.maxRedemptions > 1 ? " shared" : ""}`,
 											`Max Uses: ${code.maxRedemptions}`,
 											`Expires: ${code.expiresAt ? `<t:${Math.floor(new Date(code.expiresAt).getTime() / 1000)}:f>` : 'Never'}`,
 											`Created: <t:${Math.floor(new Date(code.createdAt).getTime() / 1000)}:f>`

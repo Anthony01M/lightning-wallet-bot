@@ -1,0 +1,1 @@
+ALTER TABLE "code_generation" ADD COLUMN "is_per_person_amount" boolean DEFAULT false NOT NULL;
