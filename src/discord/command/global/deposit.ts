@@ -2,7 +2,7 @@ import Builder from "@/discord/globals/classes/command/global"
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize } from "discord.js"
 
-import blink from "@/globals/classes/blink"
+import blink, { fromUnits, toUnits } from "@/globals/classes/blink"
 import { Cooldown } from "@/globals/classes/cooldown"
 
 export default new Builder()
@@ -35,7 +35,9 @@ export default new Builder()
 	.listen(async (ctx) => {
 		const userId = ctx.interaction.user.id,
 			currency = ctx.interaction.options.getSubcommand(true),
-			amount = ctx.interaction.options.getNumber("amount", true)
+			blinkCurrency = currency === 'satoshi' ? 'satoshi' as const : 'usd' as const,
+			units = toUnits(blinkCurrency, ctx.interaction.options.getNumber("amount", true)),
+			amount = fromUnits(blinkCurrency, units)
 
 		await ctx.interaction.deferReply({ flags: MessageFlags.Ephemeral })
 
@@ -58,10 +60,9 @@ export default new Builder()
 		const dbUserId = (await user.getId())!
 
 		try {
-			const blinkCurrency = currency === 'satoshi' ? 'satoshi' as const : 'usd' as const
-			const invoice = await blink.createInvoice(blinkCurrency, amount, {
+			const invoice = await blink.createInvoice(blinkCurrency, units, {
 				memo: `LNWallet Deposit: ${amount} ${currency.toUpperCase()}`,
-				expiresIn: 600
+				expiresIn: 10
 			})
 
 			await user.depositDatabase.create({
@@ -70,6 +71,7 @@ export default new Builder()
 				amount: amount.toString(),
 				status: 'pending',
 				lightningInvoice: invoice.paymentRequest,
+				externalTransactionId: invoice.paymentHash,
 				expiresAt: new Date(Date.now() + 600000)
 			})
 
@@ -91,7 +93,7 @@ export default new Builder()
 				.addActionRowComponents(
 					(row) => row.addComponents(
 						new ButtonBuilder()
-							.setStyle(ButtonStyle.Primary)
+							.setStyle(ButtonStyle.Link)
 							.setLabel("Open Direct Message")
 							.setURL(`https://discord.com/channels/@me/${ctx.client.application.id}`)
 					)
