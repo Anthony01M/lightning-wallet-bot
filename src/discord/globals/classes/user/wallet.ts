@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, desc, eq } from "drizzle-orm"
 
 import database from "@/globals/database"
 
@@ -20,5 +20,31 @@ export class UserWalletDatabase {
 
 	async create(values: typeof database.schema.userWallet.$inferInsert) {
 		await database.insert(database.schema.userWallet).values(values)
+	}
+
+	async getAddress(userId: number, currency: "satoshi" | "usd"): Promise<string | null> {
+		const { userWallet, userWalletCurrency } = database.schema,
+			[row] = await database.select({ address: userWalletCurrency.walletAddress })
+				.from(userWalletCurrency)
+				.innerJoin(userWallet, eq(userWallet.id, userWalletCurrency.walletId))
+				.where(and(
+					eq(userWallet.userId, userId),
+					eq(userWallet.provider, 'blink_wallet'),
+					eq(userWalletCurrency.currency, currency)
+				))
+				.orderBy(desc(userWalletCurrency.id))
+				.limit(1)
+		return row?.address ?? null
+	}
+
+	async setAddress(userId: number, address: string) {
+		const { userWallet, userWalletCurrency } = database.schema,
+			wallet = await this.get(userId, 'blink_wallet')
+				?? (await database.insert(userWallet).values({ userId, provider: 'blink_wallet' }).returning())[0]
+		await database.delete(userWalletCurrency).where(eq(userWalletCurrency.walletId, wallet.id))
+		await database.insert(userWalletCurrency).values([
+			{ walletId: wallet.id, currency: 'satoshi', walletAddress: address },
+			{ walletId: wallet.id, currency: 'usd', walletAddress: address }
+		])
 	}
 }
