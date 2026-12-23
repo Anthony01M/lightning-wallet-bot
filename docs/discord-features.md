@@ -132,6 +132,10 @@ Sub-Commands:
 
       withdraws specific amount of USD (following the withdrawal limit of the user) to the address that was set by the user.
 
+3. address \[required: string—address\]
+
+   sets the Blink address (`name@blink.sv`) withdrawals are sent to.
+
 ### Deposit (`/deposit`)
 
 > The Lightning Wallet Discord Bot will contain deposit ability, ensuring a user can deposit into their bot balance.
@@ -298,13 +302,13 @@ Sub-Commands:
 
 1. generate
    Sub-Sub-Commands:
-   1. satoshi \[required: number—amount\] (optional: duration) (optional: uses)
+   1. satoshi \[required: number—amount\] (optional: duration) (optional: uses) (optional: boolean—each)
 
-      generate a redeemable code with a specific amount of Satoshi (minimum: 1, maximum: 10,000), should duration be provided, the code will be available for that long, default is infinite, the duration length will be minimum 10 minutes and maximum 30 days, should uses be provided, it will override the default value of 1 to be the amount of usage, minimum being 1, maximum being 100.
+      generate a redeemable code with a specific amount of Satoshi (minimum: 1, maximum: 10,000), should duration be provided, the code will be available for that long, default is infinite, the duration length will be minimum 10 minutes and maximum 30 days, should uses be provided, it will override the default value of 1 to be the amount of usage, minimum being 1, maximum being 100, should each be true, every user gets the full amount and the creator pays for every use, otherwise, the amount is split between all uses.
 
-   2. usd \[required: number—amount\] (optional: duration) (optional: uses)
+   2. usd \[required: number—amount\] (optional: duration) (optional: uses) (optional: boolean—each)
 
-      generate a redeemable code with a specific amount of USD (minimum: 0.01, maximum: 10), should duration be provided, the code will be available for that long, default is infinite, the duration length will be minimum 10 minutes and maximum 30 days, should uses be provided, it will override the default value of 1 to be the amount of usage, minimum being 1, maximum being 100.
+      generate a redeemable code with a specific amount of USD (minimum: 0.01, maximum: 10), should duration be provided, the code will be available for that long, default is infinite, the duration length will be minimum 10 minutes and maximum 30 days, should uses be provided, it will override the default value of 1 to be the amount of usage, minimum being 1, maximum being 100, should each be true, every user gets the full amount and the creator pays for every use, otherwise, the amount is split between all uses.
 
 2. redeem \[required: string—code\]
 
