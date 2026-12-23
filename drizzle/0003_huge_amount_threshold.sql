@@ -1,0 +1,1 @@
+ALTER TABLE "user_setting" ADD COLUMN "huge_amount_threshold" numeric(20, 8) DEFAULT '500';
