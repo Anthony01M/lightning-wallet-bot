@@ -1,6 +1,9 @@
 import Builder from "@/discord/globals/classes/command/global"
 
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageActionRowComponentBuilder, MessageFlags } from "discord.js"
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize } from "discord.js"
+
+import blink from "@/globals/classes/blink"
+import { Cooldown } from "@/globals/classes/cooldown"
 
 export default new Builder()
 	.build((builder) => builder
@@ -18,44 +21,91 @@ export default new Builder()
 			)
 		)
 		.addSubcommand((subcommand) => subcommand
-			.setName("usdt")
-			.setDescription("deposit a specific amount of USDT to your wallet.")
+			.setName("usd")
+			.setDescription("deposit a specific amount of USD to your wallet.")
 			.addNumberOption((option) => option
 				.setName("amount")
-				.setDescription("The amount of USDT you want to deposit.")
+				.setDescription("The amount of USD you want to deposit.")
 				.setRequired(true)
-				.setMinValue(0.0001)
-				.setMaxValue(1000)
-			)
-		)
-		.addSubcommand((subcommand) => subcommand
-			.setName("usdc")
-			.setDescription("deposit a specific amount of USDC to your wallet.")
-			.addNumberOption((option) => option
-				.setName("amount")
-				.setDescription("The amount of USDC you want to deposit.")
-				.setRequired(true)
-				.setMinValue(0.0001)
+				.setMinValue(0.01)
 				.setMaxValue(1000)
 			)
 		)
 	)
 	.listen(async (ctx) => {
-		const locale = ctx.interaction.locale,
-			userId = ctx.interaction.user.id,
+		const userId = ctx.interaction.user.id,
+			currency = ctx.interaction.options.getSubcommand(true),
 			amount = ctx.interaction.options.getNumber("amount", true)
+
 		await ctx.interaction.deferReply({ flags: MessageFlags.Ephemeral })
-		// ctx.interaction.options.getSubcommand(true)
-		return await ctx.interaction.editReply({
-			content: `I have sent you a deposit invoice in your Direct Messages`,
-			components: [
-				new ActionRowBuilder<MessageActionRowComponentBuilder>()
-					.setComponents(
+
+		const user = ctx.classManager.getUser(userId)
+		if (await user.isRestricted()) {
+			return await ctx.interaction.editReply({
+				components: [ctx.Text("Your account is restricted, suspended, or terminated. You cannot use this command.")],
+				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+			})
+		}
+
+		if (await new Cooldown(userId, 'deposit').isActive()) {
+			return await ctx.interaction.editReply({
+				components: [ctx.Text("You are on cooldown. Please wait before creating another deposit.")],
+				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+			})
+		}
+
+		await user.createIfNotExists()
+		const dbUserId = (await user.getId())!
+
+		try {
+			const blinkCurrency = currency === 'satoshi' ? 'satoshi' as const : 'usd' as const
+			const invoice = await blink.createInvoice(blinkCurrency, amount, {
+				memo: `LNWallet Deposit: ${amount} ${currency.toUpperCase()}`,
+				expiresIn: 600
+			})
+
+			await user.depositDatabase.create({
+				userId: dbUserId,
+				currency: blinkCurrency,
+				amount: amount.toString(),
+				status: 'pending',
+				lightningInvoice: invoice.paymentRequest,
+				expiresAt: new Date(Date.now() + 600000)
+			})
+
+			await new Cooldown(userId, 'deposit').set(30000)
+
+			const container = new ContainerBuilder()
+				.setAccentColor(0x00b300)
+				.addTextDisplayComponents(
+					(td) => td.setContent(`## ⚡ Deposit Invoice\nPay this Lightning invoice to deposit **${amount} ${currency.toUpperCase()}** into your wallet.`)
+				)
+				.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+				.addTextDisplayComponents(
+					(td) => td.setContent(`**Amount:** ${amount} ${currency.toUpperCase()}\n**Expires:** <t:${Math.floor((Date.now() + 600000) / 1000)}:R>`)
+				)
+				.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+				.addTextDisplayComponents(
+					(td) => td.setContent(`**Payment Request:**\n\`\`\`${invoice.paymentRequest}\`\`\``)
+				)
+				.addActionRowComponents(
+					(row) => row.addComponents(
 						new ButtonBuilder()
 							.setStyle(ButtonStyle.Primary)
 							.setLabel("Open Direct Message")
 							.setURL(`https://discord.com/channels/@me/${ctx.client.application.id}`)
 					)
-			]
-		})
+				)
+
+			return await ctx.interaction.editReply({
+				components: [container],
+				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+			})
+		} catch (error: any) {
+			ctx.logger().text(`Blink API error for deposit: ${error.message}`).error()
+			return await ctx.interaction.editReply({
+				components: [ctx.Text("Failed to create deposit invoice. Please try again later.")],
+				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+			})
+		}
 	})
