@@ -72,7 +72,7 @@ class Translation {
 	private initialized = false
 
 	constructor() {
-		this.translationDir = path.join(process.cwd(), 'storage', 'translation')
+		this.translationDir = path.join(process.cwd(), '..', 'storage', 'translation')
 		this.validateTranslationDirectory()
 	}
 
