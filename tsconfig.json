@@ -1,7 +1,6 @@
 {
 	"compilerOptions": {
 		"strict": true,
-		"baseUrl": ".",
 		"module": "CommonJS",
 		"lib": [
 			"ES2023",
@@ -14,6 +13,8 @@
 		"esModuleInterop": true,
 		"target": "ES2022",
 		"outDir": "lib",
+		"rootDir": ".",
+		"noEmit": true,
 		"paths": {
 			"@/*": [
 				"./src/*"
