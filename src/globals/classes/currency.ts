@@ -5,6 +5,7 @@ export interface Currency {
 	symbol: string
 	decimals: number
 	isStablecoin: boolean
+	enabled: boolean
 }
 
 export class CurrencyStorage extends Storage<Record<string, Currency>> {
@@ -21,9 +22,14 @@ export class CurrencyStorage extends Storage<Record<string, Currency>> {
 		return all[id]
 	}
 
+	async isEnabled(id: string): Promise<boolean> {
+		const currency = await this.getCurrency(id)
+		return !!currency && currency.enabled
+	}
+
 	async format(amount: number | string | bigint, currencyId: string): Promise<string> {
 		const currency = await this.getCurrency(currencyId)
-		if (!currency) return String(amount)
+		if (!currency || !currency.enabled) return String(amount)
 		const decimals = currency.decimals ?? 0
 		let v = typeof amount === 'bigint' ? amount : BigInt(String(amount))
 		const negative = v < 0n
