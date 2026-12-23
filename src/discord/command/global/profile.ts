@@ -4,8 +4,8 @@ import { MessageFlags } from "discord.js"
 
 export default new Builder()
 	.build((builder) => builder
-		.setName("profile")
-		.setDescription("Profile related commands.")
+		.setName("portfolio")
+		.setDescription("Portfolio related commands.")
 		.addSubcommand((subcommand) => subcommand
 			.setName("view")
 			.setDescription("view your or another user's profile.")
