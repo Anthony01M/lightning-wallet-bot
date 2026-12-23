@@ -21,5 +21,12 @@
 				}
 			}
 		}
+	},
+	"hugeAmountThreshold": {
+		"default": 500,
+		"currency": {
+			"satoshi": 500,
+			"usd": 0.5
+		}
 	}
 }

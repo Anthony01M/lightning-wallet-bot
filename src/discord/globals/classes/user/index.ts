@@ -207,4 +207,15 @@ export class User {
 
 		return true
 	}
+
+	async getHugeAmountThreshold(currency: string): Promise<number> {
+		const id = await this.getId()
+		if (id === null) return this.settingStorage.getHugeAmountThreshold(currency)
+		return await this.settingDatabase.getHugeAmountThreshold(id, currency, this.settingStorage)
+	}
+
+	async isHugeAmount(amount: number, currency: string): Promise<boolean> {
+		const threshold = await this.getHugeAmountThreshold(currency)
+		return amount >= threshold
+	}
 }

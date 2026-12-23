@@ -15,6 +15,14 @@ export class UserSettingStorage extends Storage<UserSetting> {
 	async getSettings(): Promise<UserSetting> {
 		return await this.load()
 	}
+
+	async getHugeAmountThreshold(currency: string): Promise<number> {
+		const settings = await this.getSettings()
+		if (settings.hugeAmountThreshold?.currency?.[currency]) {
+			return settings.hugeAmountThreshold.currency[currency]
+		}
+		return settings.hugeAmountThreshold?.default ?? 500
+	}
 }
 
 export class UserSettingDatabase {
@@ -28,5 +36,15 @@ export class UserSettingDatabase {
 		await database.update(database.schema.userSetting)
 			.set(data)
 			.where(eq(database.schema.userSetting.userId, userId))
+	}
+
+	async getHugeAmountThreshold(userId: number, currency: string, storage: UserSettingStorage): Promise<number> {
+		const settings = await this.get(userId)
+		if (settings?.hugeAmountThreshold) return Number(settings.hugeAmountThreshold)
+		return await storage.getHugeAmountThreshold(currency)
+	}
+
+	async setHugeAmountThreshold(userId: number, threshold: number) {
+		await this.update(userId, { hugeAmountThreshold: threshold.toString() })
 	}
 }
