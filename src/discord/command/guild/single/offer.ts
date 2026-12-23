@@ -5,7 +5,7 @@ import { MessageFlags } from "discord.js"
 export default new Builder()
 	.build((builder) => builder
 		.setName("offer")
-		.setDescription("OfferWall, a place to earn Satoshi, USDT, and USDC by completing tasks/surveys.")
+		.setDescription("OfferWall, a place to earn Satoshi and USD by completing tasks/surveys.")
 	)
 	.listen(async (ctx) => {
 		await ctx.interaction.deferReply({ flags: MessageFlags.Ephemeral })

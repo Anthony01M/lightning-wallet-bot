@@ -19,8 +19,7 @@ export default new Builder()
 					name: "💰 Balance",
 					value: ctx.join(
 						`• **Satoshi:** 0`,
-						`• **USDT:** 0`,
-						`• **USDC:** 0`
+						`• **USD:** 0`
 					),
 					inline: false
 				},
@@ -184,8 +183,7 @@ export default new Builder()
 									`> -# Withdraw the server's balance to your account.`,
 									`**Contains:**`,
 									`1. Satoshi`,
-									`2. USDT`,
-									`3. USDC`
+									`2. USD`
 								),
 								type: ComponentType.TextDisplay
 							})

@@ -23,8 +23,7 @@
 				"enabled": true,
 				"rewards": {
 					"satoshi": false,
-					"usdt": false,
-					"usdc": false
+					"usd": false
 				}
 			}
 		}
