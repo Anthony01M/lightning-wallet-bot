@@ -74,7 +74,8 @@ export class Guild {
 
 	async createIfNotExists(data: object): Promise<void> {
 		if (await this.exists()) return
-		await database.insert(database.schema.guild).values({ discordId: this.discordId, ...data })
+		await database.insert(database.schema.guild).values({ discordId: this.discordId, ...data }).onConflictDoNothing()
+		await cache.del(`guild:exists:${this.discordId}`, `guild:id:${this.discordId}`)
 		this._numericId = null
 	}
 

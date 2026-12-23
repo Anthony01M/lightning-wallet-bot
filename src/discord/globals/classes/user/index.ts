@@ -83,7 +83,8 @@ export class User {
 
 	async createIfNotExists(data: object = {}): Promise<void> {
 		if (await this.exists()) return
-		await database.insert(database.schema.user).values({ discordId: this.discordId, ...data })
+		await database.insert(database.schema.user).values({ discordId: this.discordId, ...data }).onConflictDoNothing()
+		await cache.del(`user:exists:${this.discordId}`, `user:id:${this.discordId}`)
 		this._numericId = null
 	}
 
