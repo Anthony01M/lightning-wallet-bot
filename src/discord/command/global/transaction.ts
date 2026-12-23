@@ -2,56 +2,67 @@ import Builder from "@/discord/globals/classes/command/user"
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from "discord.js"
 
+import { User } from "@/discord/globals/classes/user"
+
+type TransactionType = 'deposit' | 'withdraw'
+type CurrencyFilter = 'satoshi' | 'usd' | 'overview'
+
 export default new Builder()
 	.build((builder) => builder
 		.setName("transaction")
 		.setDescription("View your transaction history.")
 	)
 	.listen(async (ctx) => {
-		const locale = ctx.interaction.locale,
-			user = ctx.interaction.user
+		const userId = ctx.interaction.user.id
 		await ctx.interaction.deferReply({ flags: MessageFlags.Ephemeral })
-		const componentOne = new ActionRowBuilder<ButtonBuilder>()
+
+		const user = ctx.classManager.getUser(userId)
+		if (await user.isRestricted()) {
+			return await ctx.interaction.editReply({
+				content: "Your account is restricted, suspended, or terminated. You cannot view transactions."
+			})
+		}
+
+		const _u = ctx.classManager.getUser(userId)
+		await _u.createIfNotExists()
+		const dbUserId = (await _u.getId())!
+
+		const [deposits, withdraws] = await Promise.all([
+			_u.depositDatabase.getTotalsByUser(dbUserId),
+			_u.withdrawDatabase.getTotalsByUser(dbUserId)
+		])
+
+		const overviewEmbed = ctx.Embed()
+			.setTitle(`Your Transactions — Overview`)
+			.addFields(
+				['satoshi', 'usd'].map((currency) => ({
+					name: currency.toUpperCase(),
+					value: ctx.join(
+						`Withdrawn: ${withdraws.find(w => w.currency === currency)?.total || '0'}`,
+						`Deposited: ${deposits.find(d => d.currency === currency)?.total || '0'}`
+					)
+				}))
+			)
+
+		const componentsOverview = new ActionRowBuilder<ButtonBuilder>()
 			.addComponents(
 				new ButtonBuilder()
-					.setCustomId("transaction:disabled")
-					.setLabel("Transactions")
+					.setCustomId("transaction:overview")
+					.setLabel("Overview")
 					.setStyle(ButtonStyle.Primary)
 					.setDisabled(true),
 				new ButtonBuilder()
-					.setCustomId("overview:disabled")
-					.setLabel("Overview")
+					.setCustomId("transaction:satoshi")
+					.setLabel("Satoshi")
+					.setStyle(ButtonStyle.Secondary),
+				new ButtonBuilder()
+					.setCustomId("transaction:usd")
+					.setLabel("USD")
 					.setStyle(ButtonStyle.Secondary)
-					.setDisabled(true)
 			)
+
 		return await ctx.interaction.editReply({
-			embeds: [
-				ctx.Embed()
-					.setTitle(`Your Transactions — Overview`)
-					.addFields([
-						{
-							name: `Satoshi`,
-							value: ctx.join(
-								`Withdrawn: 0`,
-								`Deposited: 0`
-							)
-						},
-						{
-							name: `USDT`,
-							value: ctx.join(
-								`Withdrawn: 0`,
-								`Deposited: 0`
-							)
-						},
-						{
-							name: `USDC`,
-							value: ctx.join(
-								`Withdrawn: 0`,
-								`Deposited: 0`
-							)
-						}
-					])
-			],
-			components: [componentOne]
+			embeds: [overviewEmbed],
+			components: [componentsOverview]
 		})
 	})
