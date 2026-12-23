@@ -261,7 +261,7 @@ export class Guild {
 		return tier?.amount ?? 3
 	}
 
-	async donate(amount: string, userId: number, currency: "satoshi" | "usdt" | "usdc"): Promise<boolean> {
+	async donate(amount: string, userId: number, currency: "satoshi" | "usd"): Promise<boolean> {
 		const id = await this.getId()
 		if (id === null) return false
 		await this.depositDatabase.create({

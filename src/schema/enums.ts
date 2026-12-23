@@ -1,10 +1,10 @@
 import { pgEnum } from "drizzle-orm/pg-core"
 
 export const providerEnum = pgEnum('provider', [
-	'speed_wallet'
+	'blink_wallet'
 ])
 
-export const currencyEnum = pgEnum('currency', ['satoshi', 'usdt', 'usdc'])
+export const currencyEnum = pgEnum('currency', ['satoshi', 'usd'])
 
 export const transactionStatusEnum = pgEnum('transaction_status', [
 	'pending',

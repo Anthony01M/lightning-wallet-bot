@@ -7,6 +7,7 @@ export const drop = pgTable("drop", {
 	id: serial('id').primaryKey(),
 
 	createdByUserId: integer('created_by_user_id').references(() => user.id).notNull(),
+	messageId: text('message_id'),
 
 	currency: currencyEnum('currency').notNull(),
 	totalAmount: decimal('total_amount', { precision: 20, scale: 8 }).notNull(),
