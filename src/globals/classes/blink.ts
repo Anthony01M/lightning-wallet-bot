@@ -39,6 +39,7 @@ export interface BlinkPrice {
 
 export interface BlinkInvoiceOptions {
 	memo?: string
+	/** in minutes */
 	expiresIn?: number
 	externalId?: string
 }
@@ -64,10 +65,20 @@ export const WALLET_TO_CURRENCY: Record<BlinkWalletCurrency, BlinkCurrency> = {
 	USD: 'usd'
 }
 
+/** Blink only knows whole satoshis and whole US cents, anything smaller is cut off. */
+export function toUnits(currency: BlinkCurrency, amount: number): number {
+	return Math.floor(Number((currency === 'usd' ? amount * 100 : amount).toFixed(6)))
+}
+
+export function fromUnits(currency: BlinkCurrency, units: number): number {
+	return currency === 'usd' ? units / 100 : units
+}
+
 export class BlinkError extends Error {
 	public readonly errors: GraphQLError[]
 
-	constructor(errors: GraphQLError[] | string) {
+	/** `rejected` is only true when Blink clearly refused, so nothing can have been paid. */
+	constructor(errors: GraphQLError[] | string, public readonly rejected: boolean = false) {
 		const list = typeof errors === 'string' ? [{ message: errors }] : errors
 		super(list.map((error) => error.message).join(', ') || 'Unknown Blink API error')
 		this.name = 'BlinkError'
@@ -120,7 +131,6 @@ const INVOICE_STATUS_QUERY = `query InvoiceStatus($input: LnInvoicePaymentStatus
 	lnInvoicePaymentStatusByHash(input: $input) {
 		status
 		paymentHash
-		errors { message code path }
 	}
 }`
 
@@ -230,10 +240,11 @@ export class Blink {
 				'Content-Type': 'application/json',
 				'X-API-KEY': this.key
 			},
-			body: JSON.stringify({ query, variables })
+			body: JSON.stringify({ query, variables }),
+			signal: AbortSignal.timeout(30_000)
 		})
 
-		if (!response.ok) throw new BlinkError(`Blink API responded with ${response.status} ${response.statusText}`)
+		if (!response.ok) throw new BlinkError(`Blink API responded with ${response.status} ${response.statusText}`, [400, 401, 403, 429].includes(response.status))
 
 		const body = await response.json() as GraphQLResponse<T>
 		if (body.errors?.length) throw new BlinkError(body.errors)
@@ -244,7 +255,7 @@ export class Blink {
 
 	private payload<T extends { errors?: GraphQLError[] | null }>(payload: T | null | undefined): T {
 		if (!payload) throw new BlinkError('Blink API returned an empty payload')
-		if (payload.errors?.length) throw new BlinkError(payload.errors)
+		if (payload.errors?.length) throw new BlinkError(payload.errors, true)
 		return payload
 	}
 
@@ -336,10 +347,10 @@ export class Blink {
 
 	async getInvoiceStatus(paymentHash: string): Promise<BlinkInvoiceStatus> {
 		const data = await this.request<{
-			lnInvoicePaymentStatusByHash: { status: BlinkInvoiceStatus | null, errors?: GraphQLError[] }
+			lnInvoicePaymentStatusByHash: { status: BlinkInvoiceStatus | null }
 		}>(INVOICE_STATUS_QUERY, { input: { paymentHash } })
 
-		return this.payload(data.lnInvoicePaymentStatusByHash).status ?? 'PENDING'
+		return data.lnInvoicePaymentStatusByHash.status ?? 'PENDING'
 	}
 
 	async isInvoicePaid(paymentHash: string): Promise<boolean> {
