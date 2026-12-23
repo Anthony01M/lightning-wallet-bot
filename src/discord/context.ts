@@ -21,15 +21,20 @@ const version = getVersion()
 export default class Context<Interaction extends any> {
 	protected startTime!: number
 	public translation: typeof translate
-	public user: User
-	public guild: Guild | null
 
 	constructor(interaction: Interaction) {
-		const interactionData = interaction as any
 		this.interaction = interaction
 		this.translation = translate
-		this.user = classManager.getUser(interactionData.user.id)
-		this.guild = interactionData.guildId ? classManager.getGuild(interactionData.guildId) : null
+	}
+
+	// getters, as events like GuildCreate or Warn have neither a user nor a guild id
+	public get user(): User {
+		return classManager.getUser((this.interaction as any).user.id)
+	}
+
+	public get guild(): Guild | null {
+		const { guildId } = this.interaction as any
+		return guildId ? classManager.getGuild(guildId) : null
 	}
 
 	public join(...strings: (string | number | undefined | null | boolean)[]): string {
