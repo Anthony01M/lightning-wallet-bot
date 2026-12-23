@@ -123,7 +123,7 @@ client.on('interactionCreate', async (interaction) => {
 		let decoded = await customid.decode(interaction.client.user.id.concat(interaction.guildId ?? interaction.user.id), interaction.customId)
 		if (!decoded) decoded = interaction.customId
 		const [name, ...args] = decoded.split('°').filter(Boolean),
-			button = buttons.find((button) => button['m_name'] === name)
+			button = buttons.find((button) => button?.['m_name'] === name)
 		if (!button) return
 		const options = args.map((arg) => JSON.parse(arg.replace(/%C2%B0|%5E/g, (c) => decodeURIComponent(c))))
 		const context = new Context(interaction)

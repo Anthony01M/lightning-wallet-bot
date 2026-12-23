@@ -1,9 +1,9 @@
 import Builder from "@/discord/globals/classes/command/global"
 
-import { MessageFlags, ContainerBuilder, SeparatorSpacingSize, ButtonBuilder, ButtonStyle } from "discord.js"
+import { MessageFlags, ContainerBuilder, SeparatorSpacingSize } from "discord.js"
 
 import { Cooldown } from "@/globals/classes/cooldown"
-import { createPendingAction } from "@/discord/button/confirm/huge-amount"
+import { createPendingAction, getConfirmationComponents } from "@/discord/button/confirm/huge-amount"
 
 function generateCode(): string {
 	return Math.random().toString(36).substring(2, 12).toUpperCase()
@@ -152,8 +152,7 @@ export default new Builder()
 						)
 						.addActionRowComponents(
 							(row) => row.addComponents(
-								new ButtonBuilder().setCustomId(`huge_confirm°${actionId}`).setLabel("Confirm").setStyle(ButtonStyle.Success),
-								new ButtonBuilder().setCustomId(`huge_cancel°${actionId}`).setLabel("Cancel").setStyle(ButtonStyle.Danger)
+								...getConfirmationComponents(actionId).flatMap(r => r.components)
 							)
 						)
 					return await ctx.interaction.editReply({

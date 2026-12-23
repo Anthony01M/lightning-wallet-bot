@@ -47,6 +47,7 @@ export default new Builder()
 				.setName("description")
 				.setDescription("The description of the drop.")
 				.setRequired(false)
+				.setMaxLength(1000)
 			)
 			.addStringOption((option) => option
 				.setName("duration")
@@ -67,6 +68,7 @@ export default new Builder()
 				.setName("description")
 				.setDescription("The description of the drop.")
 				.setRequired(false)
+				.setMaxLength(1000)
 			)
 			.addStringOption((option) => option
 				.setName("duration")
@@ -139,7 +141,7 @@ export default new Builder()
 		}
 
 		if (await user.isHugeAmount(amount, currency)) {
-			const actionId = createPendingAction(ctx.interaction.user.id, ctx.interaction.guildId, "drop_confirm", currency, amount, { description, durationStr })
+			const actionId = createPendingAction(ctx.interaction.user.id, ctx.interaction.guildId, "drop", currency, amount, { description, durationStr })
 			const container = new ContainerBuilder()
 				.setAccentColor(0xffcc00)
 				.addTextDisplayComponents(

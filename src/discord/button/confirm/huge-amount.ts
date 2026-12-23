@@ -2,6 +2,7 @@ import Builder from "@/discord/globals/classes/button"
 
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize } from "discord.js"
 
+import { Cooldown } from "@/globals/classes/cooldown"
 import db from "@/globals/database"
 import { rain, redpacket, minedrop } from "@/schema"
 
@@ -70,6 +71,8 @@ export default new Builder()
 		await ctx.interaction.deferReply({ flags: MessageFlags.Ephemeral })
 
 		try {
+			// the commands only start their cooldown when no confirmation is needed
+			await new Cooldown(pending.userId, pending.action).set(10000)
 			switch (pending.action) {
 				case "tip": {
 					const { recipientDiscordId } = pending.params
@@ -186,8 +189,35 @@ export default new Builder()
 
 					return await ctx.interaction.editReply({ components: [container], flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral })
 				}
-				case "drop_confirm": {
-					return await ctx.interaction.editReply(v2ReplyEdit("Please run the command again to create the drop."))
+				case "drop": {
+					const { description, durationStr } = pending.params
+					const user = ctx.classManager.getUser(pending.userId)
+					await user.createIfNotExists()
+					const dbUserId = (await user.getId())!
+
+					if (!await user.balanceDatabase.deduct(dbUserId, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
+
+					const expiresAt = parseDuration(durationStr ?? "10m")!
+					const [created] = await user.dropDatabase.create({ createdByUserId: dbUserId, currency: pending.currency as any, totalAmount: pending.amount.toString(), remainingAmount: pending.amount.toString(), description: description || undefined, expiresAt, isActive: true })
+
+					let joinLabel = "Join Drop"
+					try { joinLabel = ctx.translation("discord", ctx.interaction.locale, "drop.button.title") } catch { }
+
+					const container = new ContainerBuilder()
+						.setAccentColor(0x00b300)
+						.addTextDisplayComponents((td) => td.setContent("## 💰 Drop Created"))
+						.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+						.addTextDisplayComponents((td) => td.setContent(
+							`**Currency:** ${pending.currency.toUpperCase()}\n**Amount:** ${pending.amount}\n**Expires:** <t:${Math.floor(expiresAt.getTime() / 1000)}:R>${description ? `\n**Description:** ${description}` : ""}`
+						))
+						.addActionRowComponents((row) => row.addComponents(
+							new ButtonBuilder().setCustomId(`drop_join:${created.id}`).setLabel(joinLabel).setStyle(ButtonStyle.Primary)
+						))
+
+					// the deferred reply is only visible to the creator, the drop itself has to be public
+					await ctx.interaction.editReply(v2ReplyEdit("Drop created.", 0x00b300))
+					const message = await ctx.interaction.followUp({ components: [container], flags: MessageFlags.IsComponentsV2 })
+					return await user.dropDatabase.update(created.id, { messageId: message.id })
 				}
 			}
 		} catch (error: any) {
@@ -197,10 +227,12 @@ export default new Builder()
 	.export()
 
 export function getConfirmationComponents(actionId: string): any[] {
+	// the button handler parses every argument as JSON
+	const id = JSON.stringify(actionId)
 	return [
 		new ActionRowBuilder<ButtonBuilder>().addComponents(
-			new ButtonBuilder().setCustomId(`huge_confirm°${actionId}`).setLabel("Confirm").setStyle(ButtonStyle.Success),
-			new ButtonBuilder().setCustomId(`huge_cancel°${actionId}`).setLabel("Cancel").setStyle(ButtonStyle.Danger)
+			new ButtonBuilder().setCustomId(`huge_confirm°${id}`).setLabel("Confirm").setStyle(ButtonStyle.Success),
+			new ButtonBuilder().setCustomId(`huge_cancel°${id}`).setLabel("Cancel").setStyle(ButtonStyle.Danger)
 		)
 	]
 }
