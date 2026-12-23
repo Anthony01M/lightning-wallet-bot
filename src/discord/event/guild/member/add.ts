@@ -5,4 +5,5 @@ import { Message } from "discord.js"
 export default new Event()
 	.listenTo((events) => events.GuildMemberAdd)
 	.listen<Message>(async (ctx) => {
+		const guild = ctx.interaction.guild!
 	})
