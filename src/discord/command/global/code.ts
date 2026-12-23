@@ -1,6 +1,38 @@
 import Builder from "@/discord/globals/classes/command/global"
 
-import { MessageFlags } from "discord.js"
+import { MessageFlags, ContainerBuilder, SeparatorSpacingSize, ButtonBuilder, ButtonStyle } from "discord.js"
+
+import { Cooldown } from "@/globals/classes/cooldown"
+import { createPendingAction } from "@/discord/button/confirm/huge-amount"
+
+function generateCode(): string {
+	return Math.random().toString(36).substring(2, 12).toUpperCase()
+}
+
+function parseDuration(durationStr: string | null): Date | null {
+	if (!durationStr) return null
+
+	const match = durationStr.match(/^(\d+)([smhd])$/)
+	if (!match) return null
+
+	const value = parseInt(match[1])
+	const unit = match[2]
+
+	let ms = 0
+	switch (unit) {
+		case 's': ms = value * 1000; break
+		case 'm': ms = value * 60 * 1000; break
+		case 'h': ms = value * 60 * 60 * 1000; break
+		case 'd': ms = value * 24 * 60 * 60 * 1000; break
+	}
+
+	const minMs = 10 * 60 * 1000
+	const maxMs = 30 * 24 * 60 * 60 * 1000
+
+	if (ms < minMs || ms > maxMs) return null
+
+	return new Date(Date.now() + ms)
+}
 
 export default new Builder()
 	.build((builder) => builder
@@ -33,37 +65,14 @@ export default new Builder()
 				)
 			)
 			.addSubcommand((subcommand) => subcommand
-				.setName("usdt")
-				.setDescription("Generate a redeemable code for USDT.")
+				.setName("usd")
+				.setDescription("Generate a redeemable code for USD.")
 				.addNumberOption((option) => option
 					.setName("amount")
-					.setDescription("The amount of USDT to generate the code for.")
+					.setDescription("The amount of USD to generate the code for.")
 					.setRequired(true)
-					.setMinValue(1)
-					.setMaxValue(10000)
-				)
-				.addStringOption((option) => option
-					.setName("duration")
-					.setDescription("The duration for which the code will be valid (minimum: 10 minutes, maximum: 30 days).")
-					.setRequired(false)
-				)
-				.addNumberOption((option) => option
-					.setName("uses")
-					.setDescription("The number of times the code can be used (minimum: 1, maximum: 100).")
-					.setRequired(false)
-					.setMinValue(1)
-					.setMaxValue(100)
-				)
-			)
-			.addSubcommand((subcommand) => subcommand
-				.setName("usdc")
-				.setDescription("Generate a redeemable code for USDC.")
-				.addNumberOption((option) => option
-					.setName("amount")
-					.setDescription("The amount of USDC to generate the code for.")
-					.setRequired(true)
-					.setMinValue(1)
-					.setMaxValue(10000)
+					.setMinValue(0.01)
+					.setMaxValue(10)
 				)
 				.addStringOption((option) => option
 					.setName("duration")
@@ -94,40 +103,253 @@ export default new Builder()
 		)
 	)
 	.listen(async (ctx) => {
-		const locale = ctx.interaction.locale,
-			user = ctx.interaction.user
+		const userId = ctx.interaction.user.id
 		await ctx.interaction.deferReply({ flags: MessageFlags.Ephemeral })
+
+		// Check if user is restricted
+		const user = ctx.classManager.getUser(userId)
+		if (await user.isRestricted()) {
+			return await ctx.interaction.editReply({
+				components: [ctx.Text("Your account is restricted, suspended, or terminated. You cannot use this command.")],
+				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+			})
+		}
+
 		switch (ctx.interaction.options.getSubcommandGroup(false)) {
 			case "generate": {
-				switch (ctx.interaction.options.getSubcommand(true)) {
-					case "satoshi": {
-						return ctx.interaction.editReply({
-							content: "This command is not implemented yet. (#1)",
-						})
-					}
-					case "usdt": {
-						return ctx.interaction.editReply({
-							content: "This command is not implemented yet. (#2)",
-						})
-					}
-					case "usdc": {
-						return ctx.interaction.editReply({
-							content: "This command is not implemented yet. (#3)",
-						})
-					}
+				const currency = ctx.interaction.options.getSubcommand(true)
+				const amount = ctx.interaction.options.getNumber("amount", true)
+				const durationStr = ctx.interaction.options.getString("duration", false)
+				const maxRedemptions = ctx.interaction.options.getNumber("uses", false) || 1
+
+				const _u = ctx.classManager.getUser(userId)
+				await _u.createIfNotExists()
+				const dbUserId = (await _u.getId())!
+
+				const balances = await _u.getBalances()
+				const balanceEntry = balances.find(b => b.currency === currency)
+				let hasEnough = false
+				if (currency === 'satoshi') {
+					const available = BigInt(balanceEntry?.amount || '0')
+					const needed = BigInt(amount)
+					hasEnough = available >= needed
+				} else {
+					const available = parseFloat(balanceEntry?.amount || '0')
+					hasEnough = available >= amount
 				}
+
+				if (!hasEnough) {
+					return await ctx.interaction.editReply({
+						components: [ctx.Text("Insufficient balance to generate this code.")],
+						flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+					})
+				}
+
+				if (await _u.isHugeAmount(amount, currency)) {
+					const actionId = createPendingAction(userId, null, "code_generate", currency, amount, { durationStr, maxRedemptions })
+					const container = new ContainerBuilder()
+						.setAccentColor(0xffcc00)
+						.addTextDisplayComponents(
+							(td) => td.setContent(`⚠️ You are about to generate a code for **${amount} ${currency.toUpperCase()}**. This is a large amount. Are you sure?`)
+						)
+						.addActionRowComponents(
+							(row) => row.addComponents(
+								new ButtonBuilder().setCustomId(`huge_confirm°${actionId}`).setLabel("Confirm").setStyle(ButtonStyle.Success),
+								new ButtonBuilder().setCustomId(`huge_cancel°${actionId}`).setLabel("Cancel").setStyle(ButtonStyle.Danger)
+							)
+						)
+					return await ctx.interaction.editReply({
+						components: [container],
+						flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+					})
+				}
+
+				if (currency === 'satoshi') {
+					const newAmount = (BigInt(balanceEntry?.amount || '0') - BigInt(amount)).toString()
+					await _u.balanceDatabase.setAmount(dbUserId, 'satoshi', newAmount)
+				} else {
+					const newAmount = (parseFloat(balanceEntry?.amount || '0') - amount).toFixed(8)
+					await _u.balanceDatabase.setAmount(dbUserId, 'usd', newAmount)
+				}
+
+				// Parse duration
+				const expiresAt = durationStr ? parseDuration(durationStr) : new Date(Date.now() + 10 * 60 * 1000) // Default 10 minutes
+
+				if (!expiresAt) {
+					return await ctx.interaction.editReply({
+						components: [ctx.Text("Invalid duration format. Use format like '10m', '1h', '2d' (minimum 10 minutes, maximum 30 days).")],
+						flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+					})
+				}
+
+				// Generate unique code
+				let code = generateCode()
+				let attempts = 0
+				while (attempts < 5) {
+					const existing = await _u.codeDatabase.findByCode(code)
+					if (!existing) break
+					code = generateCode()
+					attempts++
+				}
+
+				// Create code
+				await _u.codeDatabase.createGeneration({
+					creatorId: dbUserId,
+					code,
+					currency: currency as any,
+					amount: amount.toString(),
+					maxRedemptions,
+					expiresAt
+				})
+
+				const container = new ContainerBuilder()
+					.setAccentColor(0x00ff00)
+					.addTextDisplayComponents(
+						(td) => td.setContent("## Code Generated")
+					)
+					.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+					.addTextDisplayComponents(
+						(td) => td.setContent(`**Code:** \`${code}\`\n**Amount:** ${amount} ${currency.toUpperCase()}\n**Max Uses:** ${maxRedemptions}\n**Expires:** <t:${Math.floor(expiresAt.getTime() / 1000)}:f>`)
+					)
+
+				return await ctx.interaction.editReply({
+					components: [container],
+					flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+				})
 			}
 			default:
 				switch (ctx.interaction.options.getSubcommand(true)) {
 					case "redeem": {
-						const code = ctx.interaction.options.getString("code", true)
-						return ctx.interaction.editReply({
-							content: `This command is not implemented yet. (#4) Code: ${code}`,
+						// Check cooldown
+						if (await new Cooldown(userId, 'code_redeem').isActive()) {
+							return await ctx.interaction.editReply({
+								components: [ctx.Text("You are on cooldown. Please wait before redeeming another code.")],
+								flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+							})
+						}
+
+						const code = ctx.interaction.options.getString("code", true).toUpperCase()
+						const _u2 = ctx.classManager.getUser(userId)
+						await _u2.createIfNotExists()
+						const dbUserId = (await _u2.getId())!
+
+						// Find code
+						const codeData = await _u2.codeDatabase.findByCode(code)
+
+						if (!codeData) {
+							return await ctx.interaction.editReply({
+								components: [ctx.Text("Invalid code. Please check and try again.")],
+								flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+							})
+						}
+
+						// Check expiration
+						if (codeData.expiresAt && new Date(codeData.expiresAt) < new Date()) {
+							return await ctx.interaction.editReply({
+								components: [ctx.Text("This code has expired.")],
+								flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+							})
+						}
+
+						// Check redemptions count
+						const redemptionCount = await _u2.codeDatabase.getRedemptionsByCodeId(codeData.id).then(r => r.length)
+
+						if (redemptionCount >= codeData.maxRedemptions) {
+							return await ctx.interaction.editReply({
+								components: [ctx.Text("This code has reached its maximum redemptions.")],
+								flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+							})
+						}
+
+						// Check if user already redeemed this code
+						const userRedemption = await _u2.codeDatabase.getUserRedemptionForCode(codeData.id, dbUserId)
+
+						if (userRedemption) {
+							return await ctx.interaction.editReply({
+								components: [ctx.Text("You have already redeemed this code.")],
+								flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+							})
+						}
+
+						// Record redemption
+						await _u2.codeDatabase.createRedemption({
+							codeId: codeData.id,
+							redeemerId: dbUserId
+						})
+
+						// Set cooldown (15 seconds from docs)
+						await new Cooldown(userId, 'code_redeem').set(15000)
+
+						const container = new ContainerBuilder()
+							.setAccentColor(0x00ff00)
+							.addTextDisplayComponents(
+								(td) => td.setContent("## Code Redeemed")
+							)
+							.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+							.addTextDisplayComponents(
+								(td) => td.setContent(`**Code:** \`${code}\`\n**Amount:** ${codeData.amount} ${codeData.currency.toUpperCase()}`)
+							)
+
+						return await ctx.interaction.editReply({
+							components: [container],
+							flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
 						})
 					}
 					case "list": {
-						return ctx.interaction.editReply({
-							content: "This command is not implemented yet. (#5)",
+						const _u3 = ctx.classManager.getUser(userId)
+						await _u3.createIfNotExists()
+						const dbUserId = (await _u3.getId())!
+
+						const codes = await _u3.codeDatabase.getGenerationsByUser(dbUserId)
+						const count = codes.length
+
+						const [page, , paginatedCodes] = await ctx.paginate(
+							1,
+							'first',
+							count,
+							async (meta) => {
+								return codes.slice(meta.skip, meta.skip + meta.take)
+							},
+							10
+						)
+
+						if (!paginatedCodes.length) {
+							return await ctx.interaction.editReply({
+								components: [ctx.Text("You haven't generated any codes yet.")],
+								flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+							})
+						}
+
+						const totalPages = Math.ceil(count / 10)
+						const container = new ContainerBuilder()
+							.setAccentColor(0x0099ff)
+							.addTextDisplayComponents(
+								(td) => td.setContent(`## Your Codes\nPage ${page} of ${totalPages}`)
+							)
+							.addSeparatorComponents((s) => s.setDivider(true).setSpacing(SeparatorSpacingSize.Small))
+							.addTextDisplayComponents(
+								(td) => td.setContent(
+									paginatedCodes.map((code) =>
+										`**${code.code} (${code.currency.toUpperCase()})**\n${ctx.join(
+											`Amount: ${code.amount}`,
+											`Max Uses: ${code.maxRedemptions}`,
+											`Expires: ${code.expiresAt ? `<t:${Math.floor(new Date(code.expiresAt).getTime() / 1000)}:f>` : 'Never'}`,
+											`Created: <t:${Math.floor(new Date(code.createdAt).getTime() / 1000)}:f>`
+										)}`
+									).join("\n\n")
+								)
+							)
+
+						if (page <= totalPages && count > 10) {
+							const paginateRow = ctx.paginateButtons(page, count, (type) => `code_list:${type}`, 10)[0]
+							container.addActionRowComponents(
+								(row) => row.addComponents(...(paginateRow as any).components)
+							)
+						}
+
+						return await ctx.interaction.editReply({
+							components: [container],
+							flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
 						})
 					}
 				}
