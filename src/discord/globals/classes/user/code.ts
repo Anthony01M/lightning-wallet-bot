@@ -1,4 +1,4 @@
-import { eq, desc } from "drizzle-orm"
+import { and, eq, desc } from "drizzle-orm"
 
 import database from "@/globals/database"
 
@@ -28,8 +28,10 @@ export class UserCodeDatabase {
 
 	async getUserRedemptionForCode(codeId: number, redeemerId: number) {
 		return await database.query.codeRedemption.findFirst({
-			where: (table) =>
-				eq(table.codeId, codeId) && eq(table.redeemerId, redeemerId)
+			where: and(
+				eq(database.schema.codeRedemption.codeId, codeId),
+				eq(database.schema.codeRedemption.redeemerId, redeemerId)
+			)
 		})
 	}
 
