@@ -31,7 +31,7 @@ Welcome to the comprehensive documentation for LNWallet Bot - a full-stack Light
 ## 📖 Feature Documentation
 
 ### 💰 Wallet Features
-- **Multi-Currency Support**: Satoshi, USDT, USDC
+- **Multi-Currency Support**: Satoshi, USD
 - **Lightning Network**: Fast, low-fee transactions
 
 ### 🎮 Gaming Features

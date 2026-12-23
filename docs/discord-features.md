@@ -4,7 +4,9 @@
 
 > The Lightning Wallet Discord Bot is a public discord bot, supporting both _guild installed_ and _user installed_ applications.
 
-The Lightning Wallet Discord Bot (LNWallet Bot) utilized the [Speed Wallet](https://links.speed.app/referral?referral_code=G616LL) as a base (for the deposit and withdraw system).
+The Lightning Wallet Discord Bot (LNWallet Bot) utilized the [Blink](https://www.blink.sv) API as a base (for the deposit and withdraw system).
+
+Supported currencies are **Satoshi (BTC)** and **USD** only, matching what Blink supports. There is no separate USDT/USDC — `USD` refers to the Blink USD balance.
 
 `⚠️` This heavily in development, I may add new features or remove features, it all depends on the feature itself and how well it is with discord—in other words, this is not the complete list.
 
@@ -12,9 +14,8 @@ The Lightning Wallet Discord Bot (LNWallet Bot) utilized the [Speed Wallet](http
 
 > The following list of wallets is what we provide and fully support, those are what were **fully** tested, anything else may contain **additional unforeseen issues**, those issues can vary from internal errors within the code, additional fees that I may have to pay and much more.
 
-1. [Speed Wallet](https://links.speed.app/referral?referral_code=G616LL)
-   - @speed.app
-   - @tryspeed.com
+1. [Blink](https://www.blink.sv)
+   - @blink.sv
 
 Should you be interested in a specific wallet, please suggest it, I will be fully testing it.
 ~~Wallets that are planned on being added~~ This is a work in progress section, please allow me some time to first develop the bot fully before you start suggesting, thank you.
@@ -28,6 +29,10 @@ Before proceeding with the commands, a user must register, by reading Lightning 
 ## Global Commands
 
 > These commands are available for both _guild-installed_ and _user-installed_ applications.
+
+`⚠️` Notice: Commands cannot be ran in guilds that are restricted, suspended or terminated. Commands cannot be ran for users that are restricted, suspended or terminated. An error message will be shown to the user if they attempted to run a command while being restricted, suspended or terminated, or if the command was ran in a guild that is restricted, suspended or terminated.
+
+`⚠️` Notice: Should a currency be disabled, commands related to that currency have to be shown as there is no proper way to hide them, but instead, an error message will be shown to the user if they attempted to use a command related to a disabled currency ("Sorry, this currency is currently unavailable").
 
 ### User Portfolio (`/portfolio`)
 
@@ -45,7 +50,7 @@ Sub-Commands:
 
    view: viewing your, or another user's portfolio, shall contain the following data:
    1. User Level & XP
-   2. User Satoshi, USDT, USDC Amount
+   2. User Satoshi, USD Amount
    3. User Statistics (Earned, Given Away (tip, drop, mine-drop, etcetera), Deposited, Withdrew)
    4. User's Wallet Address
 
@@ -89,7 +94,7 @@ Sub-Commands:
 
       Ability to decide what the blocked users can do and can't do (earn from rain, participate in mine-drop, etcetera).
 
-      Ability to decide should the user be able to receive Satoshi, USDT or USDC from the blocked user's rain, ability to participate in mine-drop, etcetera (checking if the user is blocked is of higher priority to this).
+      Ability to decide should the user be able to receive Satoshi or USD from the blocked user's rain, ability to participate in mine-drop, etcetera (checking if the user is blocked is of higher priority to this).
 
       Ability to decide what the block message is when a blocked user:
       1. attempts to claim a mine-drop
@@ -101,7 +106,7 @@ Sub-Commands:
 
 ### Withdraw (`/withdraw`)
 
-> The Lightning Wallet Discord Bot will contain withdrawal ability, ensuring a user can safely withdraw to their speed wallet address.
+> The Lightning Wallet Discord Bot will contain withdrawal ability, ensuring a user can safely withdraw to their blink wallet address.
 
 Sub-Commands:
 
@@ -116,27 +121,16 @@ Sub-Commands:
 
       withdraws specific amount of Satoshi (following the withdrawal limit of the user) to the address that was set by the user.
 
-2. usdt
+2. usd
 
    Sub-Sub-Commands:
    1. everything
 
-      withdraws all possible USDT (following the withdrawal limit of the user) to the address that was set by the user.
+      withdraws all possible USD (following the withdrawal limit of the user) to the address that was set by the user.
 
    2. specific \[required: number—amount\]
 
-      withdraws specific amount of USDT (following the withdrawal limit of the user) to the address that was set by the user.
-
-3. usdc
-
-   Sub-Sub-Commands:
-   1. everything
-
-      withdraws all possible USDC (following the withdrawal limit of the user) to the address that was set by the user.
-
-   2. specific \[required: number—amount\]
-
-      withdraws specific amount of USDC (following the withdrawal limit of the user) to the address that was set by the user.
+      withdraws specific amount of USD (following the withdrawal limit of the user) to the address that was set by the user.
 
 ### Deposit (`/deposit`)
 
@@ -150,13 +144,9 @@ Sub-Commands:
 
    sends a **Lightning Invoice** and a **QR Code**, generated for the specific amount of Satoshi (minimum: 1, maximum: 1,000,000).
 
-2. usdt \[required: number—amount\]
+2. usd \[required: number—amount\]
 
-   sends a **Lightning Invoice** and a **QR Code**, generated for the specific amount of USDT (minimum: 0.001, maximum: 1,000).
-
-3. usdc \[required: number—amount\]
-
-   sends a **Lightning Invoice** and a **QR Code**, generated for the specific amount of USDC (minimum: 0.001, maximum: 1,000).
+   sends a **Lightning Invoice** and a **QR Code**, generated for the specific amount of USD (minimum: 0.01, maximum: 1,000).
 
 ### Block (`/block`)
 
@@ -250,13 +240,9 @@ Sub-Commands:
 
       tip a specific user a specific amount of Satoshi (minimum: 0.01).
 
-   2. usdt \[required: user—user\] \[required: number—amount\]
+   2. usd \[required: user—user\] \[required: number—amount\]
 
-      tip a specific user a specific amount of USDT (minimum: 0.001).
-
-   3. usdc \[required: user—user\] \[required: number—amount\]
-
-      tip a specific user a specific amount of USDC (minimum: 0.001).
+      tip a specific user a specific amount of USD (minimum: 0.01).
 
 2. role
 
@@ -267,13 +253,9 @@ Sub-Commands:
 
       tip user(s) who currently possess a specific role a specific amount of Satoshi (minimum: 1), should equal be true, each user will get the exact amount of Satoshi tipped, otherwise, it will be split between all of them, should active (duration: 30 minutes) be true, only users who are currently online will be tipped, otherwise, it will tip all users with that role.
 
-   2. usdt \[required: role—role\] \[required: number—amount\] \[required: boolean—equal\] \(optional: boolean—active\)
+   2. usd \[required: role—role\] \[required: number—amount\] \[required: boolean—equal\] \(optional: boolean—active\)
 
-      tip user(s) who currently possess a specific role a specific amount of USDT (minimum: 0.001), should equal be true, each user will get the exact amount of USDT tipped, otherwise, it will be split between all of them, should active (duration: 30 minutes) be true, only users who are currently online will be tipped, otherwise, it will tip all users with that role.
-
-   3. usdc \[required: role—role\] \[required: number—amount\] \[required: boolean—equal\] \(optional: boolean—active\)
-
-      tip user(s) who currently possess a specific role a specific amount of USDC (minimum: 0.001), should equal be true, each user will get the exact amount of USDC tipped, otherwise, it will be split between all of them, should active (duration: 30 minutes) be true, only users who are currently online will be tipped, otherwise, it will tip all users with that role.
+      tip user(s) who currently possess a specific role a specific amount of USD (minimum: 0.01), should equal be true, each user will get the exact amount of USD tipped, otherwise, it will be split between all of them, should active (duration: 30 minutes) be true, only users who are currently online will be tipped, otherwise, it will tip all users with that role.
 
 3. active
 
@@ -286,13 +268,9 @@ Sub-Commands:
 
       tip user(s) who are currently active (duration: 30 minutes) a specific amount of Satoshi (minimum: 1), should equal be true, each user will get the exact amount of Satoshi tipped, otherwise, it will be split between all of them.
 
-   2. usdt \[required: number—amount\] \[required: boolean—equal\]
+   2. usd \[required: number—amount\] \[required: boolean—equal\]
 
-      tip user(s) who are currently active (duration: 30 minutes) a specific amount of USDT (minimum: 0.001), should equal be true, each user will get the exact amount of USDT tipped, otherwise, it will be split between all of them.
-
-   3. usdc \[required: number—amount\] \[required: boolean—equal\]
-
-      tip user(s) who are currently active (duration: 30 minutes) a specific amount of USDC (minimum: 0.001), should equal be true, each user will get the exact amount of USDC tipped, otherwise, it will be split between all of them.
+      tip user(s) who are currently active (duration: 30 minutes) a specific amount of USD (minimum: 0.01), should equal be true, each user will get the exact amount of USD tipped, otherwise, it will be split between all of them.
 
 ### Bot (`/bot`)
 
@@ -324,13 +302,9 @@ Sub-Commands:
 
       generate a redeemable code with a specific amount of Satoshi (minimum: 1, maximum: 10,000), should duration be provided, the code will be available for that long, default is infinite, the duration length will be minimum 10 minutes and maximum 30 days, should uses be provided, it will override the default value of 1 to be the amount of usage, minimum being 1, maximum being 100.
 
-   2. usdt \[required: number—amount\] (optional: duration) (optional: uses)
+   2. usd \[required: number—amount\] (optional: duration) (optional: uses)
 
-      generate a redeemable code with a specific amount of USDT (minimum: 0.001, maximum: 10), should duration be provided, the code will be available for that long, default is infinite, the duration length will be minimum 10 minutes and maximum 30 days, should uses be provided, it will override the default value of 1 to be the amount of usage, minimum being 1, maximum being 100.
-
-   3. usdc \[required: number—amount\] (optional: duration) (optional: uses)
-
-      generate a redeemable code with a specific amount of USDC (minimum: 0.001, maximum: 10), should duration be provided, the code will be available for that long, default is infinite, the duration length will be minimum 10 minutes and maximum 30 days, should uses be provided, it will override the default value of 1 to be the amount of usage, minimum being 1, maximum being 100.
+      generate a redeemable code with a specific amount of USD (minimum: 0.01, maximum: 10), should duration be provided, the code will be available for that long, default is infinite, the duration length will be minimum 10 minutes and maximum 30 days, should uses be provided, it will override the default value of 1 to be the amount of usage, minimum being 1, maximum being 100.
 
 2. redeem \[required: string—code\]
 
@@ -365,23 +339,7 @@ Embed containing:
     		> {if red-packet received higher than 0} Red-Packet{if amount higher than 1: "s"} Received: {amount}
 
     Field:
-    	Name: **USDT**
-    	Value:
-    		> Withdrawn: {amount}
-    		> Deposit: {amount}
-    		> {if tip sent higher than 0} Tip{if amount higher than 1: "s"} Sent: {amount}
-    		> {if tip received higher than 0} Tip{if amount higher than 1: "s"} Received: {amount}
-    		> {if rain sent higher than 0} Rain{if amount higher than 1: "s"} Sent: {amount}
-    		> {if rain received higher than 0} Rain{if amount higher than 1: "s"} Received: {amount}
-    		> {if drop sent higher than 0} Drop{if amount higher than 1: "s"} Sent: {amount}
-    		> {if drop received higher than 0} Drop{if amount higher than 1: "s"} Received: {amount}
-    		> {if mini-drop sent higher than 0} Mini-Drop{if amount higher than 1: "s"} Sent: {amount}
-    		> {if mini-drop received higher than 0} Mini-Drop{if amount higher than 1: "s"} Received: {amount}
-    		> {if red-packet sent higher than 0} Red-Packet{if amount higher than 1: "s"} Sent: {amount}
-    		> {if red-packet received higher than 0} Red-Packet{if amount higher than 1: "s"} Received: {amount}
-
-    Field:
-    	Name: **USDC**
+    	Name: **USD**
     	Value:
     		> Withdrawn: {amount}
     		> Deposit: {amount}
@@ -401,8 +359,7 @@ Buttons:
 - Transactions (not clickable)
 - {if current page is not Overview} Overview
 - {if current page is not Satoshi} Satoshi
-- {if current page is not USDT} USDT
-- {if current page is not USDC} USDC
+- {if current page is not USD} USD
 
 ### Store (`/store`)
 
@@ -426,9 +383,9 @@ Those tiered product price are based on the 1st tier, for the 3rd tier upgrade, 
 
    `⚠️` This product has a max tier of 15.
 
-   `⚠️` There is 3 products here combined, in other words, Satoshi has their own 15 Tiers, USDT has their own 15 Tiers and USDC has their own 15 Tiers, they were combined for easy reading.
+   `⚠️` There is 2 products here combined, in other words, Satoshi has their own 15 Tiers and USD has their own 15 Tiers, they were combined for easy reading.
 
-| Tier | Cap (Satoshi) | Cap (USD—t/c) | Price (Satoshi) | Price (USD) |
+| Tier | Cap (Satoshi) | Cap (USD)     | Price (Satoshi) | Price (USD) |
 | ---- | ------------- | ------------- | --------------- | ----------- |
 | 1    | 1,000         | 1             | Free            | Free        |
 | 2    | 2,000         | 2             | 25              | 0.025       |
@@ -593,6 +550,10 @@ Those tiered product price are based on the 1st tier, for the 3rd tier upgrade, 
 
 > These commands are available for _guild-installed_ application only.
 
+`⚠️` Notice: Commands cannot be ran in guilds that are restricted, suspended or terminated. Commands cannot be ran for users that are restricted, suspended or terminated. An error message will be shown to the user if they attempted to run a command while being restricted, suspended or terminated, or if the command was ran in a guild that is restricted, suspended or terminated.
+
+`⚠️` Notice: Should a currency be disabled, commands related to that currency have to be shown as there is no proper way to hide them, but instead, an error message will be shown to the user if they attempted to use a command related to a disabled currency ("Sorry, this currency is currently unavailable").
+
 ### Drop (`/drop`)
 
 > The Lightning Wallet Discord Bot will contain a drop system, which provides the ability to drop a specific amount that splits rewards between all participants.
@@ -603,13 +564,9 @@ Sub-Commands:
 
    drop a specific amount of Satoshi (minimum: 10) for a duration (default: 1minute, minimum: 15 seconds, maximum: 24 hours) with a description (if no description, there will be no description added).
 
-2. usdt \[required: number—amount\] (optional: duration) (optional: description)
+2. usd \[required: number—amount\] (optional: duration) (optional: description)
 
-   drop a specific amount of USDT (minimum: 0.01) for a duration (default: 1minute, minimum: 15 seconds, maximum: 24 hours) with a description (if no description, there will be no description added).
-
-3. usdc \[required: number—amount\] (optional: duration) (optional: description)
-
-   drop a specific amount of USDC (minimum: 0.01) for a duration (default: 1minute, minimum: 15 seconds, maximum: 24 hours) with a description (if no description, there will be no description added).
+   drop a specific amount of USD (minimum: 0.01) for a duration (default: 1minute, minimum: 15 seconds, maximum: 24 hours) with a description (if no description, there will be no description added).
 
 ### Mine-Drop (`/minedrop`)
 
@@ -621,13 +578,9 @@ Sub-Commands:
 
    drop a 3x5 by default (min: 3x5, max: 5x5) grid mine which consists of bombs and Satoshi (minimum: 1, maximum: 5,000), should duration (minimum: 15 seconds, maximum: 24 hours) be specified, the mine-drop will then be available for that specific duration, otherwise, it will exist forever.
 
-2. usdt \[required: number—amount\] (optional: duration)
+2. usd \[required: number—amount\] (optional: duration)
 
-   drop a 3x5 by default (min: 3x5, max: 5x5) grid mine which consists of bombs and USDT (minimum: 0.001, maximum: 5), should duration (minimum: 15 seconds, maximum: 24 hours) be specified, the mine-drop will then be available for that specific duration, otherwise, it will exist forever.
-
-3. usdc \[required: number—amount\] (optional: duration)
-
-   drop a 3x5 by default (min: 3x5, max: 5x5) grid mine which consists of bombs and Satoshi (minimum: 0.001, maximum: 5), should duration (minimum: 15 seconds, maximum: 24 hours) be specified, the mine-drop will then be available for that specific duration, otherwise, it will exist forever.
+   drop a 3x5 by default (min: 3x5, max: 5x5) grid mine which consists of bombs and USD (minimum: 0.01, maximum: 5), should duration (minimum: 15 seconds, maximum: 24 hours) be specified, the mine-drop will then be available for that specific duration, otherwise, it will exist forever.
 
 ### Red-Packet (`/redpacket`)
 
@@ -639,13 +592,9 @@ Sub-Commands:
 
    sends a red-packet in chat with a specific amount of Satoshi (minimum: 1, maximum: 15,000).
 
-2. usdt \[required: number—amount\]
+2. usd \[required: number—amount\]
 
-   sends a red-packet in chat with a specific amount of USDT (minimum: 0.001, maximum: 15).
-
-3. usdc \[required: number—amount\]
-
-   sends a red-packet in chat with a specific amount of USDC (minimum: 0.001, maximum: 15).
+   sends a red-packet in chat with a specific amount of USD (minimum: 0.01, maximum: 15).
 
 ### Rain (`/rain`)
 
@@ -657,13 +606,9 @@ Sub-Commands:
 
    rains a specific amount of Satoshi to a specific amount of users (minimum: 1, maximum: 250), should equal be true, each user will get the exact amount of Satoshi rained, otherwise, it will be split between all of them.
 
-2. usdt \[required: number—amount\] \[required: number—users\] \[required: boolean—equal\]
+2. usd \[required: number—amount\] \[required: number—users\] \[required: boolean—equal\]
 
-   rains a specific amount of USDT to a specific amount of users (minimum: 1, maximum: 250), should equal be true, each user will get the exact amount of USDT rained, otherwise, it will be split between all of them.
-
-3. usdc \[required: number—amount\] \[required: number—users\] \[required: boolean—equal\]
-
-   rains a specific amount of USDC to a specific amount of users (minimum: 1, maximum: 250), should equal be true, each user will get the exact amount of USDC rained, otherwise, it will be split between all of them.
+   rains a specific amount of USD to a specific amount of users (minimum: 1, maximum: 250), should equal be true, each user will get the exact amount of USD rained, otherwise, it will be split between all of them.
 
 ### Server (`/server`)
 
@@ -671,7 +616,7 @@ Sub-Commands:
 
 The server information contain:
 
-1. Server Balance (Satoshi, USDT, USDC)
+1. Server Balance (Satoshi, USD)
 2. Server Details (Owner, Creation Date)
 3. Server Level
 4. Boost Level
@@ -750,6 +695,10 @@ Should there be an available claimable reward, there will be a "Claim Reward{if 
 
 > These commands are available for the _user-installed_ application only.
 
+`⚠️` Notice: Commands cannot be ran in guilds that are restricted, suspended or terminated. Commands cannot be ran for users that are restricted, suspended or terminated. An error message will be shown to the user if they attempted to run a command while being restricted, suspended or terminated, or if the command was ran in a guild that is restricted, suspended or terminated.
+
+`⚠️` Notice: Should a currency be disabled, commands related to that currency have to be shown as there is no proper way to hide them, but instead, an error message will be shown to the user if they attempted to use a command related to a disabled currency ("Sorry, this currency is currently unavailable").
+
 Currently, there are no _user-installed_ application commands. The commands shown are from the _global commands section_, which are available for both _guild-installed_ and _user-installed_ applications.
 
 ## Level System
@@ -807,24 +756,24 @@ The boost system is a way to support a server financially through community effo
 
 ## Offers System
 
-> This is still work in progress, and, may not even be made, it all depends on the 3rd party advertisers, if they pay out in cryptocurrency, to be specific, stable coins (USDT, USDC).
+> This is still work in progress, and, may not even be made, it all depends on the 3rd party advertisers, if they pay out in cryptocurrency, to be specific, stable coins (USD).
 >
 > The idea is to make servers earn from this, as it would be a server feature, thus allowing a per-server command feature.
 
 ## Voting System
 
-> This is still work in progress, and, may not even be made, it all depends on the 3rd party advertisers, if they accept us. Rewards for the voting system consists of case key, a case contains cryptocurrency (Satoshi, USDT, USDC).
+> This is still work in progress, and, may not even be made, it all depends on the 3rd party advertisers, if they accept us. Rewards for the voting system consists of case key, a case contains cryptocurrency (Satoshi, USD).
 > The voting system can be disabled in the bot configuration.
 
 ### Case System
 
 > The case system was made for only voting, no gambling or anything that is deemed as gambling, you vote, you earn, the reward is randomly selected.
 > We will be using the Counter-Strike 2 case system as a preview (pre-selected results).
-> The case system can be disabled in the bot configuration, as well as, you may choose to only disable specific rewards (Satoshi, USDT, USDC).
+> The case system can be disabled in the bot configuration, as well as, you may choose to only disable specific rewards (Satoshi, USD).
 
 #### Rewards
 
-> The rewards consists of cryptocurrency (Satoshi, USDT, USDC), with minimum and maximum.
+> The rewards consists of cryptocurrency (Satoshi, USD), with minimum and maximum.
 
 ##### Currency
 
@@ -854,7 +803,7 @@ The boost system is a way to support a server financially through community effo
 
 \* Should the month be 28 days, it will be 28 global monthly limit, otherwise, if it is 30 days, it will be 30 global monthly limit.
 
-##### USD(T/C)
+##### USD
 
 | Amount        | Chance (%) | Global Limit (per Month)   |
 | ------------- | ---------- | -------------------------- |
@@ -891,7 +840,7 @@ The boost system is a way to support a server financially through community effo
 | 900    | 2          | 2                        |
 | 1,000  | 1          | 1                        |
 
-###### USD(T/C)
+###### USD
 
 | Amount | Chance (%) | Global Limit (per Month) |
 | ------ | ---------- | ------------------------ |

@@ -52,7 +52,7 @@ LNWallet Bot is a full-stack application consisting of:
 - PostgreSQL
 
 ### `⚡` Lightning Integration
-- [Speed Wallet](https://links.speed.app/referral?referral_code=G616LL) - Primary wallet provider
+- [Blink](https://www.blink.sv) - Primary wallet provider
 
 ## 🚀 Getting Started
 
@@ -60,7 +60,7 @@ LNWallet Bot is a full-stack application consisting of:
 - Node.js (v18 or higher)
 - pnpm
 - Discord Application & Bot Token
-- Speed Wallet API credentials
+- Blink API key
 
 ### Installation
 ```bash
@@ -131,7 +131,7 @@ Please read the [Contributing Guidelines](CONTRIBUTING.md) before submitting pul
 This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
 
 ## 🙏 Acknowledgments
-- [Speed Wallet](https://links.speed.app/referral?referral_code=G616LL) for Lightning Network integration
+- [Blink](https://www.blink.sv) for Lightning Network integration
 - Discord.js community for excellent documentation
 - All contributors who help make this project better
 
