@@ -30,33 +30,6 @@ export function deletePendingAction(id: string) {
 	pendingActions.delete(id)
 }
 
-async function hasEnoughBalance(user: any, currency: string, amount: number): Promise<boolean> {
-	const balances = await user.getBalances()
-	const entry = balances.find((b: any) => b.currency === currency)
-	if (currency === 'satoshi') return BigInt(entry?.amount || '0') >= BigInt(amount)
-	return parseFloat(entry?.amount || '0') >= amount
-}
-
-async function deductBalance(user: any, dbUserId: number, currency: string, amount: number) {
-	const balances = await user.getBalances()
-	const entry = balances.find((b: any) => b.currency === currency)
-	if (currency === 'satoshi') {
-		await user.balanceDatabase.setAmount(dbUserId, 'satoshi', (BigInt(entry?.amount || '0') - BigInt(amount)).toString())
-	} else {
-		await user.balanceDatabase.setAmount(dbUserId, 'usd', (parseFloat(entry?.amount || '0') - amount).toFixed(8))
-	}
-}
-
-async function creditBalance(user: any, dbUserId: number, currency: string, amount: number) {
-	const balances = await user.getBalances()
-	const entry = balances.find((b: any) => b.currency === currency)
-	if (currency === 'satoshi') {
-		await user.balanceDatabase.setAmount(dbUserId, 'satoshi', (BigInt(entry?.amount || '0') + BigInt(amount)).toString())
-	} else {
-		await user.balanceDatabase.setAmount(dbUserId, 'usd', (parseFloat(entry?.amount || '0') + amount).toFixed(8))
-	}
-}
-
 function parseDuration(durationStr: string): Date | null {
 	const match = durationStr.match(/^(\d+)([smhd])$/)
 	if (!match) return null
@@ -107,10 +80,9 @@ export default new Builder()
 					await recipient.createIfNotExists()
 					const recipientId = (await recipient.getId())!
 
-					if (!await hasEnoughBalance(sender, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
+					if (!await sender.balanceDatabase.deduct(senderId, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
 
-					await deductBalance(sender, senderId, pending.currency, pending.amount)
-					await creditBalance(recipient, recipientId, pending.currency, pending.amount)
+					await recipient.balanceDatabase.credit(recipientId, pending.currency, pending.amount)
 
 					const container = new ContainerBuilder()
 						.setAccentColor(0x00b300)
@@ -126,9 +98,8 @@ export default new Builder()
 					await user.createIfNotExists()
 					const dbUserId = (await user.getId())!
 
-					if (!await hasEnoughBalance(user, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
+					if (!await user.balanceDatabase.deduct(dbUserId, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
 
-					await deductBalance(user, dbUserId, pending.currency, pending.amount)
 					await db.insert(rain).values({ createdByUserId: dbUserId, currency: pending.currency as any, totalAmount: pending.amount.toString(), maxParticipants: numUsers, isPerPersonAmount: isEqual, isActive: true })
 
 					const amountPerUser = isEqual ? pending.amount.toFixed(8) : `up to ${(pending.amount / numUsers).toFixed(8)}`
@@ -148,9 +119,8 @@ export default new Builder()
 					await user.createIfNotExists()
 					const dbUserId = (await user.getId())!
 
-					if (!await hasEnoughBalance(user, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
+					if (!await user.balanceDatabase.deduct(dbUserId, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
 
-					await deductBalance(user, dbUserId, pending.currency, pending.amount)
 					await db.insert(redpacket).values({ createdByUserId: dbUserId, currency: pending.currency as any, amount: pending.amount.toString() })
 
 					const container = new ContainerBuilder()
@@ -169,9 +139,8 @@ export default new Builder()
 					await user.createIfNotExists()
 					const dbUserId = (await user.getId())!
 
-					if (!await hasEnoughBalance(user, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
+					if (!await user.balanceDatabase.deduct(dbUserId, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
 
-					await deductBalance(user, dbUserId, pending.currency, pending.amount)
 					const expiresAt = durationStr ? parseDuration(durationStr) : null
 
 					await db.insert(minedrop).values({ createdByUserId: dbUserId, currency: pending.currency as any, amount: pending.amount.toString(), expiresAt: expiresAt || undefined, isActive: true })
@@ -194,9 +163,7 @@ export default new Builder()
 					await user.createIfNotExists()
 					const dbUserId = (await user.getId())!
 
-					if (!await hasEnoughBalance(user, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
-
-					await deductBalance(user, dbUserId, pending.currency, pending.amount)
+					if (!await user.balanceDatabase.deduct(dbUserId, pending.currency, pending.amount)) return await ctx.interaction.editReply(v2ReplyEdit("Insufficient balance."))
 
 					function generateCode(): string { return Math.random().toString(36).substring(2, 12).toUpperCase() }
 					let code = generateCode()

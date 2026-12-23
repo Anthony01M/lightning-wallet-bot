@@ -93,19 +93,7 @@ export default new Builder()
 		await user.createIfNotExists()
 		const dbUserId = (await user.getId())!
 
-		const balances = await user.getBalances()
-		const balanceEntry = balances.find(b => b.currency === currency)
-		let hasEnough = false
-		if (currency === 'satoshi') {
-			const available = BigInt(balanceEntry?.amount || '0')
-			const needed = BigInt(amount)
-			hasEnough = available >= needed
-		} else {
-			const available = parseFloat(balanceEntry?.amount || '0')
-			hasEnough = available >= amount
-		}
-
-		if (!hasEnough) {
+		if (!await user.hasBalance(currency, amount)) {
 			return await ctx.interaction.editReply({
 				components: [ctx.Text("Insufficient balance to create this rain.")],
 				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
@@ -130,12 +118,11 @@ export default new Builder()
 			})
 		}
 
-		if (currency === 'satoshi') {
-			const newAmount = (BigInt(balanceEntry?.amount || '0') - BigInt(amount)).toString()
-			await user.balanceDatabase.setAmount(dbUserId, 'satoshi', newAmount)
-		} else {
-			const newAmount = (parseFloat(balanceEntry?.amount || '0') - amount).toFixed(8)
-			await user.balanceDatabase.setAmount(dbUserId, 'usd', newAmount)
+		if (!await user.balanceDatabase.deduct(dbUserId, currency, amount)) {
+			return await ctx.interaction.editReply({
+				components: [ctx.Text("Insufficient balance to create this rain.")],
+				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+			})
 		}
 
 		await db.insert(rain).values({

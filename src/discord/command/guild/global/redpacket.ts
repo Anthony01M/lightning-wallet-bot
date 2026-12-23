@@ -70,19 +70,7 @@ export default new Builder()
 		await _u.createIfNotExists()
 		const dbUserId = (await _u.getId())!
 
-		const balances = await _u.getBalances()
-		const balanceEntry = balances.find(b => b.currency === currency)
-		let hasEnough = false
-		if (currency === 'satoshi') {
-			const available = BigInt(balanceEntry?.amount || '0')
-			const needed = BigInt(amount)
-			hasEnough = available >= needed
-		} else {
-			const available = parseFloat(balanceEntry?.amount || '0')
-			hasEnough = available >= amount
-		}
-
-		if (!hasEnough) {
+		if (!await _u.hasBalance(currency, amount)) {
 			return await ctx.interaction.editReply({
 				components: [ctx.Text("Insufficient balance to create this red-packet.")],
 				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
@@ -107,12 +95,11 @@ export default new Builder()
 			})
 		}
 
-		if (currency === 'satoshi') {
-			const newAmount = (BigInt(balanceEntry?.amount || '0') - BigInt(amount)).toString()
-			await _u.balanceDatabase.setAmount(dbUserId, 'satoshi', newAmount)
-		} else {
-			const newAmount = (parseFloat(balanceEntry?.amount || '0') - amount).toFixed(8)
-			await _u.balanceDatabase.setAmount(dbUserId, 'usd', newAmount)
+		if (!await _u.balanceDatabase.deduct(dbUserId, currency, amount)) {
+			return await ctx.interaction.editReply({
+				components: [ctx.Text("Insufficient balance to create this red-packet.")],
+				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+			})
 		}
 
 		await db.insert(redpacket).values({

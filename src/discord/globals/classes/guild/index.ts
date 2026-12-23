@@ -93,10 +93,7 @@ export class Guild {
 	async getBalances(): Promise<Array<{ currency: string, amount: string }>> {
 		const id = await this.getId()
 		if (id === null) return []
-		const cacheKey = `guild:balances:${id}`,
-			results = await cache.use(cacheKey, async () => {
-				return await this.balanceDatabase.getMany(id)
-			}, 10 * 60 * 1000)
+		const results = await this.balanceDatabase.getMany(id)
 		return results.map((b: any) => ({ currency: b.currency, amount: b.amount }))
 	}
 
@@ -224,11 +221,7 @@ export class Guild {
 		if (currentLevel < level) return false
 		const levelInfo = await this.levelStorage.getLevel(level)
 		if (!levelInfo || !levelInfo.reward || !levelInfo.reward.satoshi) return false
-		const balance = await this.balanceDatabase.get(id, "satoshi"),
-			newAmount = balance
-				? (BigInt(balance.amount) + BigInt(levelInfo.reward.satoshi)).toString()
-				: levelInfo.reward.satoshi.toString()
-		await this.balanceDatabase.setAmount(id, "satoshi", newAmount)
+		await this.balanceDatabase.credit(id, "satoshi", levelInfo.reward.satoshi)
 		await this.levelClaimDatabase.create(id, level)
 		await cache.del(`guild:levelProgress:${id}`)
 		await cache.del(`guild:availableLevelRewards:${id}`)
@@ -271,11 +264,7 @@ export class Guild {
 			amount,
 			status: "completed"
 		})
-		const balance = await this.balanceDatabase.get(id, currency),
-			newAmount = balance
-				? (BigInt(balance.amount) + BigInt(amount)).toString()
-				: amount
-		await this.balanceDatabase.setAmount(id, currency, newAmount)
+		await this.balanceDatabase.credit(id, currency, amount)
 		return true
 	}
 

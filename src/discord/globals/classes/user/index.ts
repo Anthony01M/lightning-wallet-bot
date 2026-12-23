@@ -102,11 +102,13 @@ export class User {
 	async getBalances(): Promise<Array<{ currency: string, amount: string }>> {
 		const id = await this.getId()
 		if (id === null) return []
-		const cacheKey = `user:balances:${id}`,
-			results = await cache.use(cacheKey, async () => {
-				return await this.balanceDatabase.getMany(id)
-			}, 10 * 60 * 1000)
+		const results = await this.balanceDatabase.getMany(id)
 		return results.map((b: any) => ({ currency: b.currency, amount: b.amount }))
+	}
+
+	async hasBalance(currency: string, amount: number): Promise<boolean> {
+		const balances = await this.getBalances()
+		return Number(balances.find((b) => b.currency === currency)?.amount ?? 0) >= amount
 	}
 
 	async addExperiencePoints(points: number): Promise<void> {

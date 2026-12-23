@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 
 import database from "@/globals/database"
 
@@ -18,17 +18,19 @@ export class GuildBalanceDatabase {
 		})
 	}
 
-	async setAmount(guildId: number, currency: string, amount: string) {
-		const existing = await this.get(guildId, currency)
-		if (existing) {
-			await database.update(database.schema.guildBalance)
-				.set({ amount })
-				.where(and(
-					eq(database.schema.guildBalance.guildId, guildId),
-					eq(database.schema.guildBalance.currency, currency as any)
-				))
-			return
-		}
-		await database.insert(database.schema.guildBalance).values({ guildId, currency: currency as any, amount })
+	// a single statement, as nothing else can then run between the update and the insert
+	async credit(guildId: number, currency: string, amount: number | string): Promise<void> {
+		const { guildBalance } = database.schema,
+			value = sql`${amount}::numeric(20, 8)`
+		await database.execute(sql`
+			WITH updated AS (
+				UPDATE ${guildBalance} SET "amount" = ${guildBalance.amount} + ${value}
+				WHERE ${guildBalance.guildId} = ${guildId} AND ${guildBalance.currency} = ${currency}::currency
+				RETURNING "id"
+			)
+			INSERT INTO ${guildBalance} ("guild_id", "currency", "amount")
+			SELECT ${guildId}::integer, ${currency}::currency, ${value}
+			WHERE NOT EXISTS (SELECT 1 FROM updated)
+		`)
 	}
 }

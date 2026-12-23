@@ -91,14 +91,7 @@ export default new Builder()
 			})
 		}
 
-		let hasEnough = false
-		if (currency === 'satoshi') {
-			hasEnough = BigInt(availableBalance) >= BigInt(withdrawAmount)
-		} else {
-			hasEnough = parseFloat(availableBalance) >= withdrawAmount
-		}
-
-		if (!hasEnough) {
+		if (!await user.hasBalance(currency, withdrawAmount)) {
 			return await ctx.interaction.editReply({
 				components: [ctx.Text("Insufficient balance for this withdrawal.")],
 				flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
@@ -117,12 +110,11 @@ export default new Builder()
 		}
 
 		try {
-			if (currency === 'satoshi') {
-				const newBalance = (BigInt(availableBalance) - BigInt(withdrawAmount)).toString()
-				await user.balanceDatabase.setAmount(dbUserId, 'satoshi', newBalance)
-			} else {
-				const newBalance = (parseFloat(availableBalance) - withdrawAmount).toFixed(8)
-				await user.balanceDatabase.setAmount(dbUserId, 'usd', newBalance)
+			if (!await user.balanceDatabase.deduct(dbUserId, currency, withdrawAmount)) {
+				return await ctx.interaction.editReply({
+					components: [ctx.Text("Insufficient balance for this withdrawal.")],
+					flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+				})
 			}
 
 			await user.withdrawDatabase.create({
