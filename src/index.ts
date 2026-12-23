@@ -4,7 +4,7 @@ import * as fs from "fs"
 
 import Crontab, { runContext } from "@/crontab"
 
-import { Setting } from "@/globals/classes/setting"
+import { Setting } from "@/discord/globals/classes/setting"
 import logger from "@/globals/logger"
 import env from "@/globals/env"
 

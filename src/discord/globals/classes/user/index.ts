@@ -3,9 +3,20 @@ import { eq } from "drizzle-orm"
 import database from "@/globals/database"
 import cache from "@/globals/cache"
 
-import { UserSettingStorage } from "@/globals/classes/user/setting"
-import { UserStoreStorage } from "@/globals/classes/user/store"
-import { UserLevelStorage } from "@/globals/classes/user/level"
+import { UserSettingStorage } from "@/discord/globals/classes/user/setting"
+import { UserSettingDatabase } from "@/discord/globals/classes/user/setting"
+import { UserStoreStorage } from "@/discord/globals/classes/user/store"
+import { UserLevelStorage } from "@/discord/globals/classes/user/level"
+import { UserLevelDatabase } from "@/discord/globals/classes/user/level"
+import { UserBalanceDatabase } from "@/discord/globals/classes/user/balance"
+import { UserBlockedDatabase } from "@/discord/globals/classes/user/blocked"
+import { UserDepositDatabase } from "@/discord/globals/classes/user/deposit"
+import { UserWithdrawDatabase } from "@/discord/globals/classes/user/withdraw"
+import { UserWalletDatabase } from "@/discord/globals/classes/user/wallet"
+import { UserFriendDatabase } from "@/discord/globals/classes/user/friend"
+import { UserBoostDatabase } from "@/discord/globals/classes/user/boost"
+import { UserDropDatabase } from "@/discord/globals/classes/user/drop"
+import { UserCodeDatabase } from "@/discord/globals/classes/user/code"
 
 export class User {
 	constructor(public discordId: string) {
@@ -16,6 +27,17 @@ export class User {
 		this.levelStorage = new UserLevelStorage()
 		this.settingStorage = new UserSettingStorage()
 		this.storeStorage = new UserStoreStorage()
+		this.settingDatabase = new UserSettingDatabase()
+		this.levelDatabase = new UserLevelDatabase()
+		this.balanceDatabase = new UserBalanceDatabase()
+		this.blockedDatabase = new UserBlockedDatabase()
+		this.depositDatabase = new UserDepositDatabase()
+		this.withdrawDatabase = new UserWithdrawDatabase()
+		this.walletDatabase = new UserWalletDatabase()
+		this.friendDatabase = new UserFriendDatabase()
+		this.boostDatabase = new UserBoostDatabase()
+		this.dropDatabase = new UserDropDatabase()
+		this.codeDatabase = new UserCodeDatabase()
 	}
 
 	private _numericId: number | null
@@ -25,6 +47,17 @@ export class User {
 	readonly levelStorage: UserLevelStorage
 	readonly settingStorage: UserSettingStorage
 	readonly storeStorage: UserStoreStorage
+	readonly settingDatabase: UserSettingDatabase
+	readonly levelDatabase: UserLevelDatabase
+	readonly balanceDatabase: UserBalanceDatabase
+	readonly blockedDatabase: UserBlockedDatabase
+	readonly depositDatabase: UserDepositDatabase
+	readonly withdrawDatabase: UserWithdrawDatabase
+	readonly walletDatabase: UserWalletDatabase
+	readonly friendDatabase: UserFriendDatabase
+	readonly boostDatabase: UserBoostDatabase
+	readonly dropDatabase: UserDropDatabase
+	readonly codeDatabase: UserCodeDatabase
 
 	async exists(): Promise<boolean> {
 		return await cache.use(`user:exists:${this.discordId}`, async () => {
@@ -60,9 +93,7 @@ export class User {
 		if (id === null) return null
 		const cacheKey = `user:settings:${id}`,
 			result = await cache.use(cacheKey, async () => {
-				return await database.query.userSetting.findFirst({
-					where: eq(database.schema.userSetting.userId, id)
-				})
+				return await this.settingDatabase.get(id)
 			}, 10 * 60 * 1000)
 		this._settings = result
 		return result
@@ -73,9 +104,7 @@ export class User {
 		if (id === null) return []
 		const cacheKey = `user:balances:${id}`,
 			results = await cache.use(cacheKey, async () => {
-				return await database.query.userBalance.findMany({
-					where: eq(database.schema.userBalance.userId, id)
-				})
+				return await this.balanceDatabase.getMany(id)
 			}, 10 * 60 * 1000)
 		return results.map((b: any) => ({ currency: b.currency, amount: b.amount }))
 	}
@@ -83,34 +112,15 @@ export class User {
 	async addExperiencePoints(points: number): Promise<void> {
 		const id = await this.getId()
 		if (id === null) return
-		await database.transaction(async (tx) => {
-			const currentLevel = await tx.query.userLevel.findFirst({
-				where: eq(database.schema.userLevel.userId, id)
-			})
-			if (currentLevel) {
-				const newXp: number = currentLevel.xp + points
-				await tx.update(database.schema.userLevel)
-					.set({ xp: newXp })
-					.where(eq(database.schema.userLevel.userId, id))
-			} else {
-				await tx.insert(database.schema.userLevel).values({
-					userId: id,
-					level: 1,
-					xp: points,
-					updatedAt: new Date()
-				})
-			}
-			await cache.del(`user:levelProgress:${id}`)
-			await cache.del(`user:availableLevelRewards:${id}`)
-		})
+		await this.levelDatabase.addExperiencePoints(id, points)
+		await cache.del(`user:levelProgress:${id}`)
+		await cache.del(`user:availableLevelRewards:${id}`)
 	}
 
 	async setLevel(level: number): Promise<void> {
 		const id = await this.getId()
 		if (id === null) return
-		await database.update(database.schema.userLevel)
-			.set({ level })
-			.where(eq(database.schema.userLevel.userId, id))
+		await this.levelDatabase.setLevel(id, level)
 		await cache.del(`user:level:${id}`)
 		await cache.del(`user:levelProgress:${id}`)
 		await cache.del(`user:availableLevelRewards:${id}`)
@@ -122,9 +132,7 @@ export class User {
 		if (id === null) return 1
 		const cacheKey = `user:level:${id}`,
 			result = await cache.use(cacheKey, async () => {
-				return await database.query.userLevel.findFirst({
-					where: eq(database.schema.userLevel.userId, id)
-				})
+				return await this.levelDatabase.get(id)
 			}, 10 * 60 * 1000)
 		this._level = result ? result.level : 1
 		return this._level
@@ -135,9 +143,7 @@ export class User {
 		if (id === null) return { level: 1, xp: 0 }
 		const cacheKey = `user:levelProgress:${id}`,
 			result = await cache.use(cacheKey, async () => {
-				return await database.query.userLevel.findFirst({
-					where: eq(database.schema.userLevel.userId, id)
-				})
+				return await this.levelDatabase.get(id)
 			}, 10 * 60 * 1000)
 		return result ? { level: result.level, xp: result.xp } : { level: 1, xp: 0 }
 	}
@@ -146,13 +152,59 @@ export class User {
 		const id = await this.getId()
 		if (id === null) return []
 		const currentLevel = await this.getLevel(),
-			claimed = await database.query.userLevelClaim.findMany({
-				where: eq(database.schema.userLevelClaim.userId, id)
-			}),
+			claimed = await this.levelDatabase.getClaims(id),
 			claimedLevels = new Set(claimed.map((c: any) => c.level)),
 			allLevels = await this.levelStorage.getLevels()
 		return allLevels
 			.filter((lvl: any) => lvl.level <= currentLevel && !claimedLevels.has(lvl.level) && lvl.reward && lvl.reward.satoshi)
 			.map((lvl: any) => ({ level: lvl.level, reward: lvl.reward }))
+	}
+
+	async getFriends(): Promise<any[]> {
+		const id = await this.getId()
+		if (id === null) return []
+		return await this.friendDatabase.getMany(id)
+	}
+
+	async getFriendRequestsSent(): Promise<any[]> {
+		const id = await this.getId()
+		if (id === null) return []
+		return await this.friendDatabase.getRequestsSent(id)
+	}
+
+	async getFriendRequestsReceived(): Promise<any[]> {
+		const id = await this.getId()
+		if (id === null) return []
+		return await this.friendDatabase.getRequestsReceived(id)
+	}
+
+	async getBlockedUsers(): Promise<any[]> {
+		const id = await this.getId()
+		if (id === null) return []
+		return await this.blockedDatabase.getMany(id)
+	}
+
+	async getWallets(): Promise<any[]> {
+		const id = await this.getId()
+		if (id === null) return []
+		if (this._wallets) return this._wallets
+		const wallets = await this.walletDatabase.getMany(id)
+		this._wallets = wallets
+		return wallets
+	}
+
+	async isRestricted(): Promise<boolean> {
+		const result = await database.query.userAction.findFirst({
+			where: (table) =>
+				eq(table.discordId, this.discordId),
+			orderBy: (table) => table.createdAt
+		})
+
+		if (!result) return false
+		if (result.expiresAt && new Date(result.expiresAt) < new Date()) {
+			return false
+		}
+
+		return true
 	}
 }

@@ -4,7 +4,7 @@ import { ActivityType, RESTPostAPIChatInputApplicationCommandsJSONBody, Client }
 import { filesystem, time } from "@rjweb/utils"
 
 import BaseBuilder from "@/discord/globals/classes/command/base"
-import { Setting } from "@/globals/classes/setting"
+import { Setting } from "@/discord/globals/classes/setting"
 
 const commands: BaseBuilder[] = []
 

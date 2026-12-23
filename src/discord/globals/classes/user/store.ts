@@ -8,7 +8,7 @@ export type UserStoreProductCategory =
 	| "tip"
 	| "block"
 
-export type UserStoreProductCurrency = "satoshi" | "usdt" | "usdc"
+export type UserStoreProductCurrency = "satoshi" | "usd"
 
 export interface UserStoreProductTier {
 	tier: number

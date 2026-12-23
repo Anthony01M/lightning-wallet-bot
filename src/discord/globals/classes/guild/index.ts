@@ -1,11 +1,19 @@
-import { and, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 
 import database from "@/globals/database"
 import cache from "@/globals/cache"
 
-import { GuildSettingStorage } from "@/globals/classes/guild/setting"
-import { GuildStoreStorage } from "@/globals/classes/guild/store"
-import { GuildLevelStorage } from "@/globals/classes/guild/level"
+import { GuildSettingStorage } from "@/discord/globals/classes/guild/setting"
+import { GuildSettingDatabase } from "@/discord/globals/classes/guild/setting"
+import { GuildStoreStorage } from "@/discord/globals/classes/guild/store"
+import { GuildLevelStorage } from "@/discord/globals/classes/guild/level"
+import { GuildLevelDatabase } from "@/discord/globals/classes/guild/level"
+import { GuildBalanceDatabase } from "@/discord/globals/classes/guild/balance"
+import { GuildDepositDatabase } from "@/discord/globals/classes/guild/deposit"
+import { GuildWithdrawDatabase } from "@/discord/globals/classes/guild/withdraw"
+import { GuildLevelClaimDatabase } from "@/discord/globals/classes/guild/level/claim"
+import { GuildStoreRoleDatabase } from "@/discord/globals/classes/guild/store/role"
+import { GuildStorePurchaseDatabase } from "@/discord/globals/classes/guild/store/purchase"
 
 export class Guild {
 	constructor(public discordId: string) {
@@ -16,6 +24,14 @@ export class Guild {
 		this.levelStorage = new GuildLevelStorage()
 		this.settingStorage = new GuildSettingStorage()
 		this.storeStorage = new GuildStoreStorage()
+		this.settingDatabase = new GuildSettingDatabase()
+		this.levelDatabase = new GuildLevelDatabase()
+		this.balanceDatabase = new GuildBalanceDatabase()
+		this.depositDatabase = new GuildDepositDatabase()
+		this.withdrawDatabase = new GuildWithdrawDatabase()
+		this.levelClaimDatabase = new GuildLevelClaimDatabase()
+		this.storeRoleDatabase = new GuildStoreRoleDatabase()
+		this.storePurchaseDatabase = new GuildStorePurchaseDatabase()
 	}
 
 	private _numericId: number | null
@@ -25,6 +41,14 @@ export class Guild {
 	readonly levelStorage: GuildLevelStorage
 	readonly settingStorage: GuildSettingStorage
 	readonly storeStorage: GuildStoreStorage
+	readonly settingDatabase: GuildSettingDatabase
+	readonly levelDatabase: GuildLevelDatabase
+	readonly balanceDatabase: GuildBalanceDatabase
+	readonly depositDatabase: GuildDepositDatabase
+	readonly withdrawDatabase: GuildWithdrawDatabase
+	readonly levelClaimDatabase: GuildLevelClaimDatabase
+	readonly storeRoleDatabase: GuildStoreRoleDatabase
+	readonly storePurchaseDatabase: GuildStorePurchaseDatabase
 
 	async exists(): Promise<boolean> {
 		return await cache.use(`guild:exists:${this.discordId}`, async () => {
@@ -60,9 +84,7 @@ export class Guild {
 		if (id === null) return null
 		const cacheKey = `guild:settings:${id}`,
 			result = await cache.use(cacheKey, async () => {
-				return await database.query.guildSetting.findFirst({
-					where: eq(database.schema.guildSetting.guildId, id)
-				})
+				return await this.settingDatabase.get(id)
 			}, 10 * 60 * 1000)
 		this._settings = result
 		return result
@@ -73,9 +95,7 @@ export class Guild {
 		if (id === null) return []
 		const cacheKey = `guild:balances:${id}`,
 			results = await cache.use(cacheKey, async () => {
-				return await database.query.guildBalance.findMany({
-					where: eq(database.schema.guildBalance.guildId, id)
-				})
+				return await this.balanceDatabase.getMany(id)
 			}, 10 * 60 * 1000)
 		return results.map((b: any) => ({ currency: b.currency, amount: b.amount }))
 	}
@@ -83,34 +103,15 @@ export class Guild {
 	async addExperiencePoints(points: number): Promise<void> {
 		const id = await this.getId()
 		if (id === null) return
-		await database.transaction(async (tx) => {
-			const currentLevel = await tx.query.guildLevel.findFirst({
-				where: eq(database.schema.guildLevel.guildId, id)
-			})
-			if (currentLevel) {
-				const newXp: number = currentLevel.xp + points
-				await tx.update(database.schema.guildLevel)
-					.set({ xp: newXp })
-					.where(eq(database.schema.guildLevel.guildId, id))
-			} else {
-				await tx.insert(database.schema.guildLevel).values({
-					guildId: id,
-					level: 1,
-					xp: points,
-					updatedAt: new Date()
-				})
-			}
-			await cache.del(`guild:levelProgress:${id}`)
-			await cache.del(`guild:availableLevelRewards:${id}`)
-		})
+		await this.levelDatabase.addExperiencePoints(id, points)
+		await cache.del(`guild:levelProgress:${id}`)
+		await cache.del(`guild:availableLevelRewards:${id}`)
 	}
 
 	async setLevel(level: number): Promise<void> {
 		const id = await this.getId()
 		if (id === null) return
-		await database.update(database.schema.guildLevel)
-			.set({ level })
-			.where(eq(database.schema.guildLevel.guildId, id))
+		await this.levelDatabase.setLevel(id, level)
 		await cache.del(`guild:level:${id}`)
 		await cache.del(`guild:levelProgress:${id}`)
 		await cache.del(`guild:availableLevelRewards:${id}`)
@@ -122,9 +123,7 @@ export class Guild {
 		if (id === null) return 1
 		const cacheKey = `guild:level:${id}`,
 			result = await cache.use(cacheKey, async () => {
-				return await database.query.guildLevel.findFirst({
-					where: eq(database.schema.guildLevel.guildId, id)
-				})
+				return await this.levelDatabase.get(id)
 			}, 10 * 60 * 1000)
 		this._level = result ? result.level : 1
 		return this._level
@@ -135,9 +134,7 @@ export class Guild {
 		if (id === null) return { level: 1, xp: 0 }
 		const cacheKey = `guild:levelProgress:${id}`,
 			result = await cache.use(cacheKey, async () => {
-				return await database.query.guildLevel.findFirst({
-					where: eq(database.schema.guildLevel.guildId, id)
-				})
+				return await this.levelDatabase.get(id)
 			}, 10 * 60 * 1000)
 		return result ? { level: result.level, xp: result.xp } : { level: 1, xp: 0 }
 	}
@@ -146,9 +143,7 @@ export class Guild {
 		const id = await this.getId()
 		if (id === null) return []
 		const currentLevel = await this.getLevel(),
-			claimed = await database.query.guildLevelClaim.findMany({
-				where: eq(database.schema.guildLevelClaim.guildId, id)
-			}),
+			claimed = await this.levelDatabase.getClaims(id),
 			claimedLevels = new Set(claimed.map((c: any) => c.level)),
 			allLevels = await this.levelStorage.getLevels()
 		return allLevels
@@ -168,17 +163,13 @@ export class Guild {
 	async setThankYouMessage(msg: string): Promise<void> {
 		const id = await this.getId()
 		if (id === null) return
-		await database.update(database.schema.guildSetting)
-			.set({ thankYouMessage: msg })
-			.where(eq(database.schema.guildSetting.guildId, id))
+		await this.settingDatabase.update(id, { thankYouMessage: msg })
 	}
 
 	async setAuditLogChannel(channelId: string): Promise<void> {
 		const id = await this.getId()
 		if (id === null) return
-		await database.update(database.schema.guildSetting)
-			.set({ auditLogChannelId: channelId })
-			.where(eq(database.schema.guildSetting.guildId, id))
+		await this.settingDatabase.update(id, { auditLogChannelId: channelId })
 	}
 
 	async getBoosterRole(): Promise<string | null> {
@@ -186,9 +177,7 @@ export class Guild {
 		if (id === null) return null
 		const cacheKey = `guild:boosterRole:${id}`,
 			result = await cache.use(cacheKey, async () => {
-				const setting = await database.query.guildSetting.findFirst({
-					where: eq(database.schema.guildSetting.guildId, id)
-				})
+				const setting = await this.settingDatabase.get(id)
 				return setting ? setting.boosterRoleId : null
 			}, 10 * 60 * 1000)
 		return result
@@ -197,9 +186,7 @@ export class Guild {
 	async setBoosterRole(roleId: string): Promise<void> {
 		const id = await this.getId()
 		if (id === null) return
-		await database.update(database.schema.guildSetting)
-			.set({ boosterRoleId: roleId })
-			.where(eq(database.schema.guildSetting.guildId, id))
+		await this.settingDatabase.update(id, { boosterRoleId: roleId })
 		await cache.del(`guild:boosterRole:${id}`)
 	}
 
@@ -208,9 +195,7 @@ export class Guild {
 		if (id === null) return false
 		const cacheKey = `guild:storeStatus:${id}`,
 			result = await cache.use(cacheKey, async () => {
-				const setting = await database.query.guildSetting.findFirst({
-					where: eq(database.schema.guildSetting.guildId, id)
-				})
+				const setting = await this.settingDatabase.get(id)
 				return setting ? setting.storeEnabled : false
 			}, 10 * 60 * 1000)
 		return result
@@ -219,80 +204,53 @@ export class Guild {
 	async enableStore(): Promise<void> {
 		const id = await this.getId()
 		if (id === null) return
-		await database.update(database.schema.guildSetting)
-			.set({ storeEnabled: true })
-			.where(eq(database.schema.guildSetting.guildId, id))
+		await this.settingDatabase.update(id, { storeEnabled: true })
 		await cache.del(`guild:storeStatus:${id}`)
 	}
 
 	async disableStore(): Promise<void> {
 		const id = await this.getId()
 		if (id === null) return
-		await database.update(database.schema.guildSetting)
-			.set({ storeEnabled: false })
-			.where(eq(database.schema.guildSetting.guildId, id))
+		await this.settingDatabase.update(id, { storeEnabled: false })
 		await cache.del(`guild:storeStatus:${id}`)
 	}
 
 	async claimLevelReward(level: number): Promise<boolean> {
 		const id = await this.getId()
 		if (id === null) return false
-		const alreadyClaimed = await database.query.guildLevelClaim.findFirst({
-			where: and(
-				eq(database.schema.guildLevelClaim.guildId, id),
-				eq(database.schema.guildLevelClaim.level, level)
-			)
-		})
+		const alreadyClaimed = await this.levelClaimDatabase.hasClaimed(id, level)
 		if (alreadyClaimed) return false
 		const currentLevel = await this.getLevel()
 		if (currentLevel < level) return false
 		const levelInfo = await this.levelStorage.getLevel(level)
 		if (!levelInfo || !levelInfo.reward || !levelInfo.reward.satoshi) return false
-		const balance = await database.query.guildBalance.findFirst({
-			where: eq(database.schema.guildBalance.guildId, id)
-		}),
+		const balance = await this.balanceDatabase.get(id, "satoshi"),
 			newAmount = balance
 				? (BigInt(balance.amount) + BigInt(levelInfo.reward.satoshi)).toString()
 				: levelInfo.reward.satoshi.toString()
-		if (balance) {
-			await database.update(database.schema.guildBalance)
-				.set({ amount: newAmount })
-				.where(eq(database.schema.guildBalance.guildId, id))
-		} else {
-			await database.insert(database.schema.guildBalance)
-				.values({ guildId: id, amount: newAmount, currency: "satoshi" })
-		}
-		await database.insert(database.schema.guildLevelClaim)
-			.values({ guildId: id, level })
+		await this.balanceDatabase.setAmount(id, "satoshi", newAmount)
+		await this.levelClaimDatabase.create(id, level)
 		await cache.del(`guild:levelProgress:${id}`)
 		await cache.del(`guild:availableLevelRewards:${id}`)
 		return true
 	}
 
-	async getSellableRoles(): Promise<any[]> {
+	async getStoreRoles(): Promise<any[]> {
 		if (this._roles) return this._roles
 		const id = await this.getId()
 		if (id === null) return []
 		const cacheKey = `guild:roles:${id}`,
 			roles = await cache.use(cacheKey, async () => {
-				return await database.query.guildSellableRole.findMany({
-					where: eq(database.schema.guildSellableRole.guildId, id)
-				})
+				return await this.storeRoleDatabase.getMany(id)
 			}, 10 * 60 * 1000)
 		this._roles = roles
 		return roles
 	}
 
-	async getMaxSellableRoles(): Promise<number> {
+	async getMaxStoreRoles(): Promise<number> {
 		const id = await this.getId()
 		if (id === null) return 3
-		const purchases = await database.query.guildStorePurchase.findMany({
-			where: and(
-				eq(database.schema.guildStorePurchase.guildId, id),
-				eq(database.schema.guildStorePurchase.productId, "sellable_roles"),
-				eq(database.schema.guildStorePurchase.isActive, true)
-			)
-		})
+		const purchases = await this.storePurchaseDatabase.getActivePurchases(id, "sellable_roles")
 		let maxTier = 1
 		for (const purchase of purchases) {
 			if (purchase.tier && purchase.tier > maxTier) maxTier = purchase.tier
@@ -306,46 +264,44 @@ export class Guild {
 	async donate(amount: string, userId: number, currency: "satoshi" | "usdt" | "usdc"): Promise<boolean> {
 		const id = await this.getId()
 		if (id === null) return false
-		await database.insert(database.schema.guildDeposit).values({
+		await this.depositDatabase.create({
 			guildId: id,
 			fromUserId: userId,
 			currency,
 			amount,
 			status: "completed"
 		})
-		const balance = await database.query.guildBalance.findFirst({
-			where: and(
-				eq(database.schema.guildBalance.guildId, id),
-				eq(database.schema.guildBalance.currency, currency)
-			)
-		}),
+		const balance = await this.balanceDatabase.get(id, currency),
 			newAmount = balance
 				? (BigInt(balance.amount) + BigInt(amount)).toString()
 				: amount
-		if (balance) {
-			await database.update(database.schema.guildBalance)
-				.set({ amount: newAmount })
-				.where(and(
-					eq(database.schema.guildBalance.guildId, id),
-					eq(database.schema.guildBalance.currency, currency)
-				))
-		} else {
-			await database.insert(database.schema.guildBalance)
-				.values({ guildId: id, amount: newAmount, currency })
-		}
+		await this.balanceDatabase.setAmount(id, currency, newAmount)
 		return true
 	}
 
 	async getServerStats(): Promise<any> {
 		const id = await this.getId()
 		if (id === null) return {}
-		const balances = await database.query.guildBalance.findMany({
-			where: eq(database.schema.guildBalance.guildId, id)
-		}),
+		const balances = await this.balanceDatabase.getMany(id),
 			level = await this.getLevel()
 		return {
 			balances,
 			level,
 		}
+	}
+
+	async isRestricted(): Promise<boolean> {
+		const result = await database.query.guildAction.findFirst({
+			where: (table) =>
+				eq(table.discordId, this.discordId),
+			orderBy: (table) => table.createdAt
+		})
+
+		if (!result) return false
+		if (result.expiresAt && new Date(result.expiresAt) < new Date()) {
+			return false
+		}
+
+		return true
 	}
 }

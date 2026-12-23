@@ -16,7 +16,7 @@ import RoleMenu from "@/discord/globals/classes/menu/role"
 import MentionableMenu from "@/discord/globals/classes/menu/mentionable"
 import StringMenu from "@/discord/globals/classes/menu/string"
 
-import { Setting } from "@/globals/classes/setting"
+import { Setting } from "@/discord/globals/classes/setting"
 
 const startTime = performance.now()
 export const client = new Client({
