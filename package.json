@@ -6,7 +6,7 @@
 	"license": "Apache-2.0",
 	"scripts": {
 		"build": "rm -rf lib && pnpm dlx esbuild@0.28.2 \"src/**/*.ts\" --platform=node --sourcemap --ignore-annotations --format=cjs --target=es2022 --outdir=lib && pnpm dlx esbuild@0.28.2 src/index.ts --platform=node --sourcemap --ignore-annotations --format=cjs --target=es2022 --outdir=lib --banner:js=\"require('module-alias').addAlias('@', __dirname);\"",
-		"kit": "pnpm dlx drizzle-kit@0.31.11",
+		"kit": "pnpm dlx --package=drizzle-kit@0.31.11 --package=drizzle-orm@0.45.4 --package=pg@8.23.1 drizzle-kit",
 		"lint": "pnpm dlx --package=typescript@7.0.2 tsc",
 		"dev": "pnpm build && cd lib && node --enable-source-maps index && cd .."
 	},
