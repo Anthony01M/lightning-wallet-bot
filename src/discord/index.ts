@@ -1,6 +1,5 @@
 import { AutocompleteInteraction, ChatInputCommandInteraction, Client, DiscordAPIError, GatewayIntentBits, Partials, version } from "discord.js"
 import { filesystem } from "@rjweb/utils"
-import * as Sentry from "@sentry/node"
 import logger from "@/globals/logger"
 import env from "@/globals/env"
 
@@ -49,17 +48,7 @@ function parseOptions(options: (AutocompleteInteraction | ChatInputCommandIntera
 }
 
 client.on('interactionCreate', async (interaction) => {
-	const startTime = performance.now(),
-		scope = new Sentry.Scope()
-	scope
-		.setLevel('log')
-		.setSpan(Sentry.startTransaction({
-			name: 'interactionCreate'
-		}))
-		.setUser({
-			id: interaction.user.id
-		})
-	const transaction = scope.getTransaction()!
+	const startTime = performance.now()
 	if (interaction.isChatInputCommand()) {
 		const command = commands.find((command) => command['builder'].name === interaction.commandName)
 		if (!command) return
@@ -73,8 +62,7 @@ client.on('interactionCreate', async (interaction) => {
 		}
 		const commandName = [interaction.commandName, interaction.options.getSubcommandGroup(false), interaction.options.getSubcommand(false)].filter(Boolean).join(' '),
 			options = parseOptions(interaction.options)
-		transaction.setName(`command {/${commandName}}`)
-		const context = new Context(interaction, scope)
+		const context = new Context(interaction)
 		context['startTime'] = startTime
 		error: try {
 			await Promise.resolve(command['listener'](context))
@@ -87,7 +75,6 @@ client.on('interactionCreate', async (interaction) => {
 				.text('\n')
 				.text(error.stack ?? error.toString(), (c) => c.red)
 				.error()
-			if (typeof error !== 'string') Sentry.captureException(error, scope)
 			try {
 				await interaction[interaction.deferred ? 'editReply' : 'reply']({
 					ephemeral: true,
@@ -95,7 +82,6 @@ client.on('interactionCreate', async (interaction) => {
 				})
 			} catch { }
 		}
-		transaction.finish()
 		const log = logger()
 			.text('DISCORD COMMAND', (c) => c.blue)
 			.text(':')
@@ -111,11 +97,7 @@ client.on('interactionCreate', async (interaction) => {
 		if (!command) return
 		const commandName = [interaction.commandName, interaction.options.getSubcommandGroup(false), interaction.options.getSubcommand(false)].filter(Boolean).join(' '),
 			options = parseOptions(interaction.options)
-		transaction.setName(`autocomplete {/${commandName}}`)
-		transaction.setAttributes({
-			options: JSON.stringify(options)
-		})
-		const context = new Context(interaction, scope)
+		const context = new Context(interaction)
 		context['startTime'] = startTime
 		error: try {
 			await Promise.resolve((command['autocomplete'] as any)(context))
@@ -128,9 +110,6 @@ client.on('interactionCreate', async (interaction) => {
 				.text('\n')
 				.text(error.stack ?? error.toString(), (c) => c.red)
 				.error()
-			Sentry.captureException(error, scope)
-		} finally {
-			transaction.finish()
 		}
 		logger()
 			.text('DISCORD AUTOCOMPLETE', (c) => c.blue)
@@ -147,11 +126,7 @@ client.on('interactionCreate', async (interaction) => {
 			button = buttons.find((button) => button['m_name'] === name)
 		if (!button) return
 		const options = args.map((arg) => JSON.parse(arg.replace(/%C2%B0|%5E/g, (c) => decodeURIComponent(c))))
-		transaction.setName(`button {${button['m_name']}}`)
-		transaction.setAttributes({
-			options: JSON.stringify(options)
-		})
-		const context = new Context(interaction, scope)
+		const context = new Context(interaction)
 		context['startTime'] = startTime
 		error: try {
 			await Promise.resolve((button['listener'] as any)(context, ...args.map((arg) => JSON.parse(arg))))
@@ -164,15 +139,12 @@ client.on('interactionCreate', async (interaction) => {
 				.text('\n')
 				.text(error.stack ?? error.toString(), (c) => c.red)
 				.error()
-			if (typeof error !== 'string') Sentry.captureException(error, scope)
 			try {
 				await interaction.reply({
 					ephemeral: true,
 					content: typeof error === 'string' ? error : '`⚠️` An error occurred while processing the button.'
 				})
 			} catch { }
-		} finally {
-			transaction.finish()
 		}
 		const log = logger()
 			.text('DISCORD BUTTON', (c) => c.blue)
@@ -188,18 +160,12 @@ client.on('interactionCreate', async (interaction) => {
 		const decoded = await customid.decode(interaction.client.user.id.concat(interaction.guildId ?? interaction.user.id), interaction.customId)
 		if (!decoded) return
 		const [modalRawArgs, listenerRawArgs] = decoded.split('^'),
-			[name, ...modalArgs] = modalRawArgs.split('°').filter(Boolean),
+			[name, _] = modalRawArgs.split('°').filter(Boolean),
 			listenerArgs = listenerRawArgs.split('°').filter(Boolean),
 			modal = modals.find((modal) => modal['m_name'] === name)
 		if (!modal) return
-		const modalOptions = modalArgs.map((arg) => JSON.parse(arg.replace(/%C2%B0|%5E/g, (c) => decodeURIComponent(c)))),
-			listenerOptions = listenerArgs.map((arg) => JSON.parse(arg.replace(/%C2%B0|%5E/g, (c) => decodeURIComponent(c))))
-		transaction.setName(`modal {${modal['m_name']}}`)
-		transaction.setAttributes({
-			modalOptions: JSON.stringify(modalOptions),
-			listenerOptions: JSON.stringify(listenerOptions)
-		})
-		const context = new Context(interaction, scope)
+		const listenerOptions = listenerArgs.map((arg) => JSON.parse(arg.replace(/%C2%B0|%5E/g, (c) => decodeURIComponent(c))))
+		const context = new Context(interaction)
 		context['startTime'] = startTime
 		error: try {
 			await Promise.resolve((modal['listener'] as any)(context, ...listenerOptions))
@@ -212,15 +178,12 @@ client.on('interactionCreate', async (interaction) => {
 				.text('\n')
 				.text(error.stack ?? error.toString(), (c) => c.red)
 				.error()
-			if (typeof error !== 'string') Sentry.captureException(error, scope)
 			try {
 				await interaction.reply({
 					ephemeral: true,
 					content: typeof error === 'string' ? error : '`⚠️` An error occurred while processing the modal.'
 				})
 			} catch { }
-		} finally {
-			transaction.finish()
 		}
 		logger()
 			.text('DISCORD MODAL', (c) => c.blue)
@@ -235,8 +198,7 @@ client.on('interactionCreate', async (interaction) => {
 			menu = stringMenu.find((menu) => menu['m_name'] === name)
 		if (!menu) return
 		const options = args.map((arg) => JSON.parse(arg.replace(/%C2%B0|%5E/g, (c) => decodeURIComponent(c))))
-		transaction.setName(`Channel Select Menu {${menu['m_name']}}`)
-		const context = new Context(interaction, scope)
+		const context = new Context(interaction)
 		context['startTime'] = startTime
 		error: try {
 			await Promise.resolve((menu['listener'] as any)(context, ...args.map((arg) => JSON.parse(arg))))
@@ -249,15 +211,12 @@ client.on('interactionCreate', async (interaction) => {
 				.text('\n')
 				.text(error.stack ?? error.toString(), (c) => c.red)
 				.error()
-			if (typeof error !== 'string') Sentry.captureException(error, scope)
 			try {
 				await interaction.reply({
 					ephemeral: true,
 					content: typeof error === 'string' ? error : '`⚠️` An error occurred while processing the channel select menu.'
 				})
 			} catch { }
-		} finally {
-			transaction.finish()
 		}
 		const log = logger()
 			.text('DISCORD CHANNEL SELECT MENU', (c) => c.blue)
@@ -276,8 +235,7 @@ client.on('interactionCreate', async (interaction) => {
 			menu = stringMenu.find((menu) => menu['m_name'] === name)
 		if (!menu) return
 		const options = args.map((arg) => JSON.parse(arg.replace(/%C2%B0|%5E/g, (c) => decodeURIComponent(c))))
-		transaction.setName(`Role Select Menu {${menu['m_name']}}`)
-		const context = new Context(interaction, scope)
+		const context = new Context(interaction)
 		context['startTime'] = startTime
 		error: try {
 			await Promise.resolve((menu['listener'] as any)(context, ...args.map((arg) => JSON.parse(arg))))
@@ -290,15 +248,12 @@ client.on('interactionCreate', async (interaction) => {
 				.text('\n')
 				.text(error.stack ?? error.toString(), (c) => c.red)
 				.error()
-			if (typeof error !== 'string') Sentry.captureException(error, scope)
 			try {
 				await interaction.reply({
 					ephemeral: true,
 					content: typeof error === 'string' ? error : '`⚠️` An error occurred while processing the role select menu.'
 				})
 			} catch { }
-		} finally {
-			transaction.finish()
 		}
 		const log = logger()
 			.text('DISCORD ROLE SELECT MENU', (c) => c.blue)
@@ -317,8 +272,7 @@ client.on('interactionCreate', async (interaction) => {
 			menu = stringMenu.find((menu) => menu['m_name'] === name)
 		if (!menu) return
 		const options = args.map((arg) => JSON.parse(arg.replace(/%C2%B0|%5E/g, (c) => decodeURIComponent(c))))
-		transaction.setName(`Mentionable Select Menu {${menu['m_name']}}`)
-		const context = new Context(interaction, scope)
+		const context = new Context(interaction)
 		context['startTime'] = startTime
 		error: try {
 			await Promise.resolve((menu['listener'] as any)(context, ...args.map((arg) => JSON.parse(arg))))
@@ -331,15 +285,12 @@ client.on('interactionCreate', async (interaction) => {
 				.text('\n')
 				.text(error.stack ?? error.toString(), (c) => c.red)
 				.error()
-			if (typeof error !== 'string') Sentry.captureException(error, scope)
 			try {
 				await interaction.reply({
 					ephemeral: true,
 					content: typeof error === 'string' ? error : '`⚠️` An error occurred while processing the mentionable select menu.'
 				})
 			} catch { }
-		} finally {
-			transaction.finish()
 		}
 		const log = logger()
 			.text('DISCORD MENTIONABLE SELECT MENU', (c) => c.blue)
@@ -358,8 +309,7 @@ client.on('interactionCreate', async (interaction) => {
 			menu = stringMenu.find((menu) => menu['m_name'] === name)
 		if (!menu) return
 		const options = args.map((arg) => JSON.parse(arg.replace(/%C2%B0|%5E/g, (c) => decodeURIComponent(c))))
-		transaction.setName(`String Select Menu {${menu['m_name']}}`)
-		const context = new Context(interaction, scope)
+		const context = new Context(interaction)
 		context['startTime'] = startTime
 		error: try {
 			await Promise.resolve((menu['listener'] as any)(context, ...args.map((arg) => JSON.parse(arg))))
@@ -373,17 +323,12 @@ client.on('interactionCreate', async (interaction) => {
 				.text('\n')
 				.text(error.stack ?? error.toString(), (c) => c.red)
 				.error()
-
-			if (typeof error !== 'string') Sentry.captureException(error, scope)
-
 			try {
 				await interaction.reply({
 					ephemeral: true,
 					content: typeof error === 'string' ? error : '`⚠️` An error occurred while processing the string menu.'
 				})
 			} catch { }
-		} finally {
-			transaction.finish()
 		}
 		const log = logger()
 			.text('DISCORD STRING SELECT MENU', (c) => c.blue)
@@ -426,26 +371,16 @@ async function main() {
 
 	for (const event of events) {
 		client.on(event['event'] as any, async (interaction, ...rest) => {
-			const scope = new Sentry.Scope()
-			scope
-				.setLevel('log')
-				.setSpan(Sentry.startTransaction({
-					name: `event {${event['event']}}`
-				}))
-			const transaction = scope.getTransaction()!,
-				context = new Context(interaction, scope)
+			const context = new Context(interaction)
 			context['startTime'] = performance.now()
 			try {
 				await Promise.resolve(event['listener'](context, ...rest))
 			} catch (error: any) {
-				Sentry.captureException(error, scope)
 				logger()
 					.text('Discord Event Error')
 					.text('\n')
 					.text(error.stack ?? error.toString(), (c) => c.red)
 					.error()
-			} finally {
-				transaction.finish()
 			}
 			logger()
 				.text('DISCORD EVENT', (c) => c.blue)

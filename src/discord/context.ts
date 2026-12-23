@@ -1,5 +1,4 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, APIActionRowComponent } from "discord.js"
-import { Scope } from "@sentry/node"
 
 import { client } from "@/discord"
 import getVersion from "@/index"
@@ -20,9 +19,8 @@ const version = getVersion()
 export default class Context<Interaction extends any> {
 	protected startTime!: number
 
-	constructor(interaction: Interaction, scope: Scope) {
+	constructor(interaction: Interaction) {
 		this.interaction = interaction
-		this.scope = scope
 	}
 
 	public join(...strings: (string | number | undefined | null | boolean)[]): string {
@@ -96,6 +94,5 @@ export default class Context<Interaction extends any> {
 	public env = env
 	public database = db
 	public logger = logger
-	public scope: Scope
 	public appVersion = version
 }

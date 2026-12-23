@@ -1,5 +1,4 @@
 import { filesystem } from "@rjweb/utils"
-import * as Sentry from "@sentry/node"
 import cron from "node-cron"
 import * as fs from "fs"
 
@@ -8,11 +7,6 @@ import Crontab, { runContext } from "@/crontab"
 import { Setting } from "@/globals/classes/setting"
 import logger from "@/globals/logger"
 import env from "@/globals/env"
-
-Sentry.init({
-	dsn: env.SENTRY_URL,
-	environment: process.env.NODE_ENV === 'development' ? 'development' : 'production'
-})
 
 export default function getVersion() {
 	return `${JSON.parse(fs.readFileSync('../package.json', 'utf8')).version}`
