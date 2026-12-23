@@ -1,19 +1,17 @@
 [
 	{
-		"id": "speed",
-		"name": "Speed Wallet",
-		"displayName": "Speed Wallet",
-		"description": "Lightning wallet with fast transactions",
-		"website": "https://links.speed.app/referral?referral_code=G616LL",
+		"id": "blink",
+		"name": "Blink",
+		"displayName": "Blink Wallet",
+		"description": "Lightning wallet with instant Bitcoin and USD payments",
+		"website": "https://www.blink.sv",
 		"domains": [
-			"@speed.app",
-			"@tryspeed.com"
+			"@blink.sv"
 		],
 		"isActive": true,
 		"supportedCurrencies": [
 			"satoshi",
-			"usdt",
-			"usdc"
+			"usd"
 		],
 		"features": {
 			"deposits": true,
@@ -24,18 +22,15 @@
 		"limits": {
 			"minDeposit": {
 				"satoshi": 1,
-				"usdt": 0.001,
-				"usdc": 0.001
+				"usd": 0.01
 			},
 			"maxDeposit": {
 				"satoshi": 1000000,
-				"usdt": 1000,
-				"usdc": 1000
+				"usd": 1000
 			},
 			"defaultWithdrawalLimits": {
 				"satoshi": 1000,
-				"usdt": 1,
-				"usdc": 1
+				"usd": 1
 			}
 		}
 	}

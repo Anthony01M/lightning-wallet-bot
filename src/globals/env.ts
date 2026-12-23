@@ -18,7 +18,8 @@ const infos = z.object({
 	DATABASE_URL: z.string(),
 	REDIS_URL: z.string(),
 	BOT_TOKEN: z.string(),
-	SPEED_WALLET: z.string(),
+	BLINK_API_KEY: z.string(),
+	BLINK_API_URL: z.string().default('https://api.blink.sv/graphql'),
 	ENCODING_SEQUENCE: z.string(),
 	LOG_LEVEL: z.union([z.literal('none'), z.literal('info'), z.literal('debug')]),
 
